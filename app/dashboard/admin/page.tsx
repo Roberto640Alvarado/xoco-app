@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageGuideBar } from "@/features/page-guide/components/page-guide-bar";
-import { ArrowRight, KeyRound, ShieldCheck, Users, Warehouse, type LucideIcon } from "lucide-react";
+import { ArrowRight, KeyRound, KeySquare, ShieldCheck, Users, Warehouse, type LucideIcon } from "lucide-react";
 
 interface AdminSection {
   href: string;
@@ -16,6 +16,12 @@ const ADMIN_SECTIONS: AdminSection[] = [
     icon: KeyRound,
     title: "Integración con Odoo",
     description: "API key y duración de la conexión con Odoo.",
+  },
+  {
+    href: "/dashboard/admin/llaves-api",
+    icon: KeySquare,
+    title: "Llaves de API",
+    description: "Acceso a esta API para otros sistemas, como el ERP.",
   },
   {
     href: "/dashboard/admin/users",
