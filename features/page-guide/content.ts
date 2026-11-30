@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   ListOrdered,
   KeyRound,
+  KeySquare,
   Package,
   Palette,
   Receipt,
@@ -52,6 +53,7 @@ export type ReportPageKey =
   | "cierre-mes"
   | "admin-inicio"
   | "admin-odoo"
+  | "admin-llaves-api"
   | "admin-usuarios"
   | "admin-permisos"
   | "admin-diseno";
@@ -489,7 +491,7 @@ export const REPORT_GUIDES: Record<ReportPageKey, ReportGuide> = {
     brief: { staff: "Configuración exclusiva del Admin." },
     intro: {
       staff:
-        "Desde aquí administras la conexión con Odoo, las cuentas del panel, los permisos de cada rol y la visibilidad de Inventario por tienda.",
+        "Desde aquí administras la conexión con Odoo, las llaves de API para otros sistemas, las cuentas del panel, los permisos de cada rol y la visibilidad de Inventario por tienda.",
     },
     permissions: {
       can: [
@@ -500,7 +502,7 @@ export const REPORT_GUIDES: Record<ReportPageKey, ReportGuide> = {
     },
     steps: {
       staff: [
-        { target: '[data-tour="admin-sections"]', title: "Configuraciones", description: "Cada tarjeta lleva a una configuración: Odoo, Usuarios, Permisos e Inventario por tienda.", side: "top" },
+        { target: '[data-tour="admin-sections"]', title: "Configuraciones", description: "Cada tarjeta lleva a una configuración: Odoo, Llaves de API, Usuarios, Permisos e Inventario por tienda.", side: "top" },
       ],
     },
   },
@@ -523,6 +525,32 @@ export const REPORT_GUIDES: Record<ReportPageKey, ReportGuide> = {
         { target: HEADER, title: "Agregar API key", description: "Abre un formulario con la key nueva, el uid de Odoo y los días que dura. La anterior queda en el historial.", side: "bottom" },
         { target: FIRST, title: "Estado actual", description: "La key enmascarada, el uid de Odoo, la duración y cuándo expira. Si ya venció se marca como vencida.", side: "bottom" },
         { target: SECOND, title: "Historial de API keys", description: "Todas las keys registradas, con fecha, quién las agregó y su estado: activa, vencida o reemplazada.", side: "top" },
+      ],
+    },
+  },
+
+  "admin-llaves-api": {
+    title: "Llaves de API",
+    icon: KeySquare,
+    roles: ["admin"],
+    brief: { staff: "Acceso a la API para otros sistemas de la empresa." },
+    intro: {
+      staff:
+        "Una llave de API deja que otro sistema de la empresa, como el ERP, consulte y opere esta API sin iniciar sesión. Tiene acceso total: actúa como el Admin que la creó y deja de servir si se revoca, vence o esa cuenta deja de ser Admin.",
+    },
+    permissions: {
+      can: [
+        "Generar una llave con un nombre y, si quieres, una duración en días.",
+        "Copiar la llave completa y la URL de la API justo al generarla.",
+        "Ver cuándo se usó cada llave por última vez y revocarla.",
+      ],
+      cannot: ["Volver a ver una llave completa: solo se muestra al generarla.", "Reactivar una llave revocada: se genera otra."],
+    },
+    steps: {
+      staff: [
+        { target: HEADER, title: "Generar llave", description: "Pide un nombre y una duración opcional. Al terminar muestra la llave completa una sola vez, con la URL de la API.", side: "bottom" },
+        { target: FIRST, title: "Acceso total", description: "La llave tiene tus mismos permisos de Admin. Úsala solo en sistemas de la empresa.", side: "bottom" },
+        { target: SECOND, title: "Llaves generadas", description: "Cada llave enmascarada con su estado, quién la creó, cuándo vence, su último uso y el botón para revocarla.", side: "top" },
       ],
     },
   },
