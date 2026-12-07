@@ -162,7 +162,7 @@ const VENDEDOR_FLOW: { intro: string; steps: GuideStep[] } = {
     },
     {
       title: "2. Registra lo que entra y lo que sale",
-      body: "En Movimientos usa \"Registrar entrada\" cuando llega producto sin una solicitud (ej. lo trajeron de planta a mano), y \"Registrar movimiento\" para mermas, regalías y degustaciones. Queda pendiente y se aplica al stock cuando Admin o Finanzas lo confirma; si lo rechazan, verás el motivo.",
+      body: "En Movimientos usa \"Registrar movimiento\" y elige Entrada cuando llega producto sin una solicitud (ej. lo trajeron de planta a mano), o Merma, Regalía o Degustación cuando sale producto. Queda pendiente y se aplica al stock cuando Admin o Finanzas lo confirma; si lo rechazan, verás el motivo.",
     },
     {
       title: "3. Pide stock a planta o a otra tienda",
@@ -397,15 +397,10 @@ function staffSteps(role: "admin" | "finanzas"): Record<GuidePage, TourStep[]> {
         side: "bottom",
       },
       {
-        target: '[data-tour="mov-entry"]',
-        title: "Registrar entrada",
-        description: "Producto que llegó a la tienda sin una solicitud. Se suma al stock sin borrar el conteo; al registrarla tú queda confirmada.",
-        side: "bottom",
-      },
-      {
         target: '[data-tour="mov-new"]',
         title: "Registrar movimiento",
-        description: "Anota tú una merma, regalía o degustación. Al registrarla tú queda confirmada y se resta del stock de inmediato.",
+        description:
+          "Elige qué pasó: entrada (llegó producto sin solicitud, se suma al stock) o merma, regalía o degustación (se restan). Al registrarlo tú queda confirmado de inmediato.",
         side: "bottom",
       },
       {
@@ -499,16 +494,10 @@ const VENDEDOR_STEPS: Record<GuidePage, TourStep[]> = {
     WELCOME("movimientos", "vendedor"),
     { target: '[data-tour="mov-store"]', title: "Tu tienda", description: "Solo registras y ves movimientos de tu propia tienda.", side: "bottom" },
     {
-      target: '[data-tour="mov-entry"]',
-      title: "Registrar entrada",
-      description: "¿Llegó producto sin una solicitud? Regístralo aquí con su cantidad. Se suma al stock cuando Admin o Finanzas lo confirma.",
-      side: "bottom",
-    },
-    {
       target: '[data-tour="mov-new"]',
       title: "Registrar movimiento",
       description:
-        "Reporta una merma (producto dañado o perdido), una regalía (a un cliente) o una degustación. Agrega una nota si ayuda a entender el caso.",
+        "Elige qué pasó: entrada (llegó producto sin solicitud), merma (dañado o perdido), regalía (a un cliente) o degustación. Agrega una nota si ayuda a entender el caso.",
       side: "bottom",
     },
     {

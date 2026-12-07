@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageGuideBar } from "@/features/page-guide/components/page-guide-bar";
-import { ArrowRight, KeyRound, KeySquare, ShieldCheck, Users, Warehouse, type LucideIcon } from "lucide-react";
+import { ArrowRight, Inbox, KeyRound, KeySquare, ShieldCheck, Users, Warehouse, type LucideIcon } from "lucide-react";
 
 interface AdminSection {
   href: string;
@@ -40,6 +40,12 @@ const ADMIN_SECTIONS: AdminSection[] = [
     icon: Warehouse,
     title: "Inventario por tienda",
     description: "Habilita Inventario para los Vendedores de cada tienda.",
+  },
+  {
+    href: "/dashboard/admin/informe-semanal",
+    icon: Inbox,
+    title: "Informe semanal por tienda",
+    description: "Qué tiendas ven su Informe semanal: todas o una en específico.",
   },
 ];
 

@@ -7,7 +7,7 @@ import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { InfoBadge } from "@/design-system/components/info-badge";
 import { XocoAgent } from "./xoco-agent";
 import { ProviderIcon } from "./provider-icon";
-import { CopyButton } from "./copy-button";
+import { CopyButton } from "@/design-system/components/copy-button";
 import {
   CONNECT_STEPS,
   MCP_URL,

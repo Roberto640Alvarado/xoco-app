@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteConversation, fetchAiChatConfig, fetchConversation, fetchConversations, renameConversation, streamAiChat } from "../api/ai-chat.api";
-import type { AiAttachmentMeta, AiChatEvent, AiConversationDetail, AiProviderKey, AssistantBlock, ChatAttachment, ChatEntry, PendingAttachment } from "../types/ai-chat.types";
+import type { AiAttachmentMeta, AiChatEvent, AiConversationDetail, AiProviderKey, AiReportContext, AssistantBlock, ChatAttachment, ChatEntry, PendingAttachment } from "../types/ai-chat.types";
 
 const CONVERSATIONS = ["ai-chat", "conversations"] as const;
 
@@ -93,8 +93,11 @@ type AssistantEntry = Extract<ChatEntry, { role: "assistant" }>;
  *
  * (Sin efectos para cargar: el modo estricto de React corre los efectos dos
  * veces y la versión anterior se quedaba en "Abriendo chat…".)
+ *
+ * `reportContext` (solo desde la Pizarra semanal) viaja con cada pregunta
+ * para que la IA enfoque la respuesta en esa tienda y esa semana.
  */
-export function useXocoChat(conversationId: string | null, onConversation: (id: string) => void) {
+export function useXocoChat(conversationId: string | null, onConversation: (id: string) => void, reportContext?: AiReportContext) {
   const queryClient = useQueryClient();
   // Chat en pantalla: su id (null = chat nuevo sin guardar) y sus mensajes.
   const [live, setLive] = useState<{ id: string | null; entries: ChatEntry[] }>({ id: null, entries: [] });
@@ -161,6 +164,7 @@ export function useXocoChat(conversationId: string | null, onConversation: (id: 
           conversationId: liveIdRef.current ?? undefined,
           message: question,
           attachments,
+          reportContext,
           signal: controller.signal,
           onEvent: (event) => {
             if (event.type === "conversation") {
@@ -219,7 +223,7 @@ export function useXocoChat(conversationId: string | null, onConversation: (id: 
         void queryClient.invalidateQueries({ queryKey: CONVERSATIONS });
       }
     },
-    [isStreaming, onConversation, queryClient, updateAssistant],
+    [isStreaming, onConversation, queryClient, updateAssistant, reportContext],
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);

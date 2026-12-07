@@ -1,6 +1,6 @@
 import { apiClient, apiGet } from "@/lib/api/client";
 import { useAuthStore } from "@/store/auth-store";
-import type { AiChatConfig, AiChatEvent, AiConversationDetail, AiConversationSummary, AiProviderKey, PendingAttachment } from "../types/ai-chat.types";
+import type { AiChatConfig, AiChatEvent, AiConversationDetail, AiConversationSummary, AiProviderKey, AiReportContext, PendingAttachment } from "../types/ai-chat.types";
 
 export function fetchAiChatConfig() {
   return apiGet<AiChatConfig>("/ai-chat/config");
@@ -41,6 +41,8 @@ export interface StreamChatInput {
   conversationId?: string;
   message: string;
   attachments?: PendingAttachment[];
+  /** Solo desde la Pizarra semanal: tienda y semana del informe. */
+  reportContext?: AiReportContext;
   signal: AbortSignal;
   onEvent: (event: AiChatEvent) => void;
 }
@@ -48,7 +50,7 @@ export interface StreamChatInput {
 // POST /ai-chat/stream con fetch (axios no lee streams): el servidor manda
 // eventos "data: {...}" (text/event-stream) mientras la IA trabaja, y guarda
 // la pregunta y la respuesta en el chat. El token sale del store en memoria.
-export async function streamAiChat({ provider, conversationId, message, attachments = [], signal, onEvent }: StreamChatInput): Promise<void> {
+export async function streamAiChat({ provider, conversationId, message, attachments = [], reportContext, signal, onEvent }: StreamChatInput): Promise<void> {
   const { accessToken } = useAuthStore.getState();
   const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/ai-chat/stream`, {
     method: "POST",
@@ -63,6 +65,7 @@ export async function streamAiChat({ provider, conversationId, message, attachme
       message,
       ...(conversationId ? { conversationId } : {}),
       ...(attachments.length ? { attachments: attachments.map(({ name, mimeType, data }) => ({ name, mimeType, data })) } : {}),
+      ...(reportContext ? { reportContext } : {}),
     }),
   });
 

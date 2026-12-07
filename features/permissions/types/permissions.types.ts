@@ -26,6 +26,8 @@ export const MODULE_KEYS = [
   "dashboard.inventario",
   "dashboard.inventario-movimientos",
   "dashboard.inventario-solicitudes",
+  "dashboard.pizarra-semanal",
+  "dashboard.informe-semanal",
 ] as const;
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];
@@ -52,6 +54,8 @@ export const MODULE_LABEL: Record<ModuleKey, string> = {
   "dashboard.inventario": "Conteo y Registro",
   "dashboard.inventario-movimientos": "Movimientos",
   "dashboard.inventario-solicitudes": "Solicitudes de stock",
+  "dashboard.pizarra-semanal": "Pizarra semanal",
+  "dashboard.informe-semanal": "Informe semanal",
 };
 
 // Grupos de moduleKey que en el backend comparten un mismo endpoint —

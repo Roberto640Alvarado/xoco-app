@@ -80,7 +80,7 @@ interface CreateMovementDialogProps {
   /** El Vendedor ve un texto distinto: su registro queda pendiente de
    * confirmación en vez de aplicarse de inmediato (ver backend). */
   isVendedor: boolean;
-  /** Motivo ya elegido al abrir (ej. el botón "Registrar entrada"). */
+  /** Motivo ya elegido al abrir (opcional; sin él, la persona lo elige). */
   initialType?: ManualType;
 }
 

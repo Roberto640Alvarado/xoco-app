@@ -10,13 +10,27 @@ interface MonthNavigatorProps {
   onNext: () => void
   nextDisabled?: boolean
   className?: string
+  /** Para navegar otra unidad (ej. semanas en el Informe semanal). */
+  previousLabel?: string
+  nextLabel?: string
+  /** El mes va en mayúscula inicial; una etiqueta como "28 nov – 4 dic" no. */
+  capitalizeLabel?: boolean
 }
 
 /** Control de mes anterior/siguiente reutilizado en Tráfico de tiendas,
  * Venta Mensual, Ticket Promedio, Mayoreo, Cierre de mes, Venta/Tráfico/
  * Ticket Diario — antes era el mismo bloque de JSX copiado en cada
  * archivo, ahora vive en un solo lugar. */
-export function MonthNavigator({ label, onPrevious, onNext, nextDisabled, className }: MonthNavigatorProps) {
+export function MonthNavigator({
+  label,
+  onPrevious,
+  onNext,
+  nextDisabled,
+  className,
+  previousLabel = "Mes anterior",
+  nextLabel = "Mes siguiente",
+  capitalizeLabel = true,
+}: MonthNavigatorProps) {
   return (
     <div
       className={cn(
@@ -29,12 +43,12 @@ export function MonthNavigator({ label, onPrevious, onNext, nextDisabled, classN
         variant="ghost"
         size="icon-sm"
         onClick={onPrevious}
-        aria-label="Mes anterior"
+        aria-label={previousLabel}
         className="rounded-md"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </Button>
-      <span className="min-w-[7.5rem] px-1 text-center text-sm font-medium text-foreground capitalize">
+      <span className={cn("min-w-[7.5rem] px-1 text-center text-sm font-medium text-foreground", capitalizeLabel && "capitalize")}>
         {label}
       </span>
       <Button
@@ -43,7 +57,7 @@ export function MonthNavigator({ label, onPrevious, onNext, nextDisabled, classN
         size="icon-sm"
         onClick={onNext}
         disabled={nextDisabled}
-        aria-label="Mes siguiente"
+        aria-label={nextLabel}
         className="rounded-md"
       >
         <ChevronRight className="h-4 w-4" aria-hidden="true" />

@@ -2,8 +2,10 @@ import {
   Building2,
   CalendarCheck2,
   CalendarClock,
+  ClipboardPen,
   DollarSign,
   GitCompareArrows,
+  Inbox,
   LayoutDashboard,
   ListOrdered,
   KeyRound,
@@ -51,6 +53,8 @@ export type ReportPageKey =
   | "ticket-detallado"
   | "ordenes"
   | "cierre-mes"
+  | "pizarra-semanal"
+  | "informe-semanal"
   | "admin-inicio"
   | "admin-odoo"
   | "admin-llaves-api"
@@ -478,6 +482,60 @@ export const REPORT_GUIDES: Record<ReportPageKey, ReportGuide> = {
       staff: [
         headerStep("Cambia de mes con las flechas y exporta el cierre a Excel.").staff,
         { target: FIRST, title: "Tráfico, venta y ticket", description: "Una tabla por tema: el mes anterior, el mes del cierre, el crecimiento, la meta y el alcance.", side: "top" },
+      ],
+    },
+  },
+
+  // ── Informe semanal ──
+
+  "pizarra-semanal": {
+    title: "Pizarra semanal",
+    icon: ClipboardPen,
+    roles: STAFF_ROLES,
+    brief: { staff: "Arma y publica el informe de la semana de cada tienda." },
+    intro: {
+      staff:
+        "Aquí se arma el informe semanal (sábado a viernes) de cada tienda: los números de la semana salen solos, escribes lo que quieras con el editor y, si eres Super admin, traes análisis y gráficas de Xoco IA. Al publicarlo, la tienda lo ve en su Informe semanal.",
+    },
+    permissions: {
+      can: [
+        "Elegir la semana y la tienda, y ver el estado de su informe.",
+        "Escribir el informe: títulos, listas, pendientes, resaltados y enlaces. Se guarda solo.",
+        "Traer respuestas, gráficas y tablas de Xoco IA al informe (solo Super admin).",
+        "Publicar el informe a la tienda, publicar cambios o retirarlo.",
+        "Copiar el informe para pegarlo en un correo o mensaje.",
+      ],
+      cannot: ["Que la tienda vea el borrador: solo ve lo publicado.", "Ver el informe de una tienda en el panel de otra: cada tienda solo ve el suyo."],
+    },
+    steps: {
+      staff: [
+        { target: HEADER, title: "Semana", description: "Cambia de semana con las flechas. La semana va de sábado a viernes.", side: "bottom" },
+        { target: '[data-tour="weekly-stores"]', title: "Tiendas", description: "Toca una tienda para armar su informe. Cada una dice si está sin empezar, en borrador o publicada, y arriba ves cuántas te faltan.", side: "bottom" },
+        { target: '[data-tour="weekly-kpis"]', title: "Así le fue a la tienda", description: "Venta, clientes y ticket contra la semana pasada y lo más importante en frases cortas. Abre el detalle para ver metas, pagos y productos.", side: "bottom" },
+        { target: '[data-tour="weekly-editor"]', title: "El informe", description: "Escribe aquí logros, estrategias y pendientes. Se guarda solo; cuando esté listo, pulsa Publicar.", side: "top" },
+        { target: '[data-tour="weekly-ai"]', title: "Xoco IA", description: "Pregúntale por la tienda y la semana. Con «Agregar al informe» llevas el texto, la gráfica o la tabla al informe.", side: "left" },
+      ],
+    },
+  },
+
+  "informe-semanal": {
+    title: "Informe semanal",
+    icon: Inbox,
+    roles: ["vendedor"],
+    brief: { staff: "El informe de tu tienda, semana por semana.", vendedor: "El informe de tu tienda, semana por semana." },
+    intro: {
+      staff: "El informe que Admin y Finanzas publican para tu tienda cada semana, con los números de la semana.",
+      vendedor: "El informe que Admin y Finanzas publican para tu tienda cada semana: lo que se logró, las estrategias y los números de la semana.",
+    },
+    permissions: {
+      can: ["Ver los informes publicados para tu tienda.", "Ver los números de cada semana tal como estaban al publicarse.", "Copiar el informe."],
+      cannot: ["Ver informes de otras tiendas.", "Cambiar el informe: lo escriben Admin y Finanzas."],
+    },
+    steps: {
+      staff: [],
+      vendedor: [
+        { target: '[data-tour="weekly-list"]', title: "Semanas", description: "Elige la semana. La más reciente sale primero.", side: "bottom" },
+        { target: '[data-tour="weekly-report"]', title: "Tu semana", description: "Primero cómo le fue a tu tienda contra la semana pasada y lo más importante; luego el mensaje del equipo con estrategias y pendientes.", side: "top" },
       ],
     },
   },

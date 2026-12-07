@@ -1,0 +1,159 @@
+import type { JSONContent } from "@tiptap/react";
+import type { PaginationMeta } from "@/types/api";
+
+// Mismo contrato que xoco-api (src/weekly-reports/doc/*.doc.ts).
+
+export type WeeklyReportStatus = "SIN_EMPEZAR" | "BORRADOR" | "PUBLICADO" | "CAMBIOS_SIN_PUBLICAR";
+
+export type WeeklyReportSort = "recent" | "oldest";
+
+/** Documento del editor (Tiptap en JSON). */
+export type ReportDocument = JSONContent & { type: "doc" };
+
+export interface WeeklyReportSummary {
+  /** null si todavía no se guardó nada para esa tienda y semana. */
+  id: string | null;
+  posConfigId: number;
+  storeName: string;
+  weekStart: string;
+  weekEnd: string;
+  status: WeeklyReportStatus;
+  version: number;
+  publishedAt: string | null;
+  updatedAt: string | null;
+  updatedByEmail: string | null;
+}
+
+/** Secciones de números que puede llevar el informe (se marcan en la Pizarra). */
+export type WeeklyReportSection = "resumen" | "destacados" | "metas" | "venta-diaria" | "pagos" | "productos";
+
+/** Cómo le fue a cada tienda al publicar o retirar "Todas las tiendas". */
+export interface StorePublishResult {
+  posConfigId: number;
+  storeName: string;
+  ok: boolean;
+  message?: string;
+}
+
+export interface WeeklyReportBoard extends WeeklyReportSummary {
+  /** Solo al publicar o retirar "Todas las tiendas". */
+  storeResults?: StorePublishResult[];
+  content: ReportDocument;
+  sections: WeeklyReportSection[];
+  publishedByEmail: string | null;
+}
+
+export interface WeekComparison {
+  current: number;
+  previous: number;
+  /** % de cambio en puntos (21.5 = +21.5%). null si la semana anterior fue 0. */
+  changePercent: number | null;
+}
+
+export interface WeeklyDailyPoint {
+  date: string;
+  previousDate: string;
+  revenue: number | null;
+  orders: number | null;
+  previousRevenue: number;
+  previousOrders: number;
+}
+
+export interface WeeklyTopProduct {
+  productId: number;
+  productName: string;
+  quantity: number;
+  revenue: number;
+}
+
+/** Un método de pago de la semana (Efectivo, POS BAC, Pedidos YA...). */
+export interface WeeklyPaymentMethod {
+  name: string;
+  isCash: boolean;
+  amount: number;
+  count: number;
+  percent: number;
+}
+
+export interface WeeklyPaymentMix {
+  cash: number;
+  other: number;
+  total: number;
+  cashPercent: number | null;
+  /** De mayor a menor. Los informes publicados antes de este cambio no lo traen. */
+  methods?: WeeklyPaymentMethod[];
+}
+
+export interface MonthGoal {
+  actual: number;
+  target: number | null;
+  /** Alcance en puntos (85.2 = 85.2%). */
+  reachPercent: number | null;
+}
+
+export interface WeeklyMonthGoals {
+  year: number;
+  month: number;
+  isCurrentMonth: boolean;
+  sales: MonthGoal | null;
+  visits: MonthGoal | null;
+  averageTicket: MonthGoal | null;
+}
+
+export interface WeeklyReportKpis {
+  posConfigId: number;
+  storeName: string;
+  weekStart: string;
+  weekEnd: string;
+  throughDate: string;
+  isWeekClosed: boolean;
+  previousWeekStart: string;
+  previousThroughDate: string;
+  revenue: WeekComparison;
+  orders: WeekComparison;
+  averageTicket: WeekComparison;
+  daily: WeeklyDailyPoint[];
+  paymentMix: WeeklyPaymentMix | null;
+  topProducts: WeeklyTopProduct[];
+  monthGoals: WeeklyMonthGoals;
+  unavailable: string[];
+  generatedAt: string;
+}
+
+export interface PublishedWeeklyReport {
+  id: string;
+  posConfigId: number;
+  storeName: string;
+  weekStart: string;
+  weekEnd: string;
+  publishedAt: string;
+  content: ReportDocument;
+  kpis: WeeklyReportKpis | null;
+  /** Secciones publicadas. Puede faltar si la API es anterior: entonces se muestran todas. */
+  sections?: WeeklyReportSection[];
+}
+
+export interface PublishedWeeklyReportItem {
+  id: string;
+  weekStart: string;
+  weekEnd: string;
+  publishedAt: string;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  meta: PaginationMeta;
+}
+
+export interface SaveWeeklyReportPayload {
+  posConfigId: number;
+  weekEnd: string;
+  content: ReportDocument;
+  sections: WeeklyReportSection[];
+  version: number;
+}
+
+/** Tiendas cuyos Vendedores ven el Informe semanal (Administración → Informe semanal). */
+export interface WeeklyReportAccess {
+  enabledPosConfigIds: number[];
+}

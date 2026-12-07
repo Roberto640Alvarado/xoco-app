@@ -2,9 +2,9 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, Check } from "lucide-react";
-import type { ChatAttachment, ChatEntry } from "../types/ai-chat.types";
+import type { AssistantBlock, ChatAttachment, ChatEntry, ReportableBlock } from "../types/ai-chat.types";
 import { XocoAgent } from "./xoco-agent";
-import { CopyButton } from "./copy-button";
+import { CopyButton } from "@/design-system/components/copy-button";
 import { ThinkingIndicator } from "./thinking-indicator";
 import { blocksToPlainText } from "../lib/copy-text";
 import { TypingText } from "./typing-text";
@@ -15,6 +15,7 @@ import { ChatFile } from "./chat-file";
 import { MessageAttachments } from "./message-attachments";
 import { ExportButtons } from "./export-buttons";
 import { answerTables, answerTitle, exportBlocksToPdf, exportTablesToExcel } from "../lib/answer-export";
+import { AddToReportButton } from "./add-to-report-button";
 
 type AssistantEntry = Extract<ChatEntry, { role: "assistant" }>;
 
@@ -40,8 +41,24 @@ export function UserBubble({ text, attachments, conversationId = null }: UserBub
   );
 }
 
+/** Texto, gráficas y tablas de una respuesta (lo que se puede llevar al informe). */
+export function reportableBlocks(blocks: AssistantBlock[]): ReportableBlock[] {
+  return blocks.flatMap((block): ReportableBlock[] => {
+    if (block.kind === "text") return block.text.trim() ? [{ kind: "text", text: block.text }] : [];
+    if (block.kind === "chart") return [{ kind: "chart", chart: block.chart }];
+    if (block.kind === "table") return [{ kind: "table", table: block.table }];
+    return [];
+  });
+}
+
+interface AssistantMessageProps {
+  entry: AssistantEntry;
+  /** Solo en la Pizarra semanal: lleva la respuesta (o una gráfica/tabla) al informe. */
+  onAddToReport?: (blocks: ReportableBlock[]) => void;
+}
+
 /** Respuesta de Xoco IA: pasos de consulta, texto, gráficas y tablas en orden. */
-export function AssistantMessage({ entry }: { entry: AssistantEntry }) {
+export function AssistantMessage({ entry, onAddToReport }: AssistantMessageProps) {
   const reduce = useReducedMotion();
   const streaming = entry.status === "streaming";
   const last = entry.blocks.at(-1);
@@ -75,8 +92,14 @@ export function AssistantMessage({ entry }: { entry: AssistantEntry }) {
           if (block.kind === "text") {
             return <TypingText key={index} text={block.text} animate={Boolean(block.fresh)} cursor={streaming && index === lastTextIndex && index === entry.blocks.length - 1} />;
           }
-          if (block.kind === "chart") return <ChatChart key={index} chart={block.chart} />;
-          if (block.kind === "table") return <ChatTable key={index} table={block.table} />;
+          if (block.kind === "chart") {
+            const extra = onAddToReport && !streaming ? <AddToReportButton blocks={[{ kind: "chart", chart: block.chart }]} onAdd={onAddToReport} /> : undefined;
+            return <ChatChart key={index} chart={block.chart} extraActions={extra} />;
+          }
+          if (block.kind === "table") {
+            const extra = onAddToReport && !streaming ? <AddToReportButton blocks={[{ kind: "table", table: block.table }]} onAdd={onAddToReport} /> : undefined;
+            return <ChatTable key={index} table={block.table} extraActions={extra} />;
+          }
           if (block.kind === "file") return <ChatFile key={index} file={block.file} />;
           return (
             <p key={index} role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -91,7 +114,15 @@ export function AssistantMessage({ entry }: { entry: AssistantEntry }) {
 
         {!streaming && plain && (
           <div className="-ml-1.5 flex items-center gap-0.5">
-            <CopyButton value={plain} size="icon" variant="ghost" label="Copiar respuesta" className="h-7 w-7 text-muted-foreground" />
+            {onAddToReport ? (
+              // En la Pizarra: las dos salidas de una respuesta, con nombre.
+              <>
+                <CopyButton value={plain} size="sm" variant="ghost" label="Copiar" className="h-7 px-2 text-xs font-medium text-muted-foreground" />
+                <AddToReportButton blocks={reportableBlocks(entry.blocks)} onAdd={onAddToReport} label="Pegar en el informe" className="mr-1" />
+              </>
+            ) : (
+              <CopyButton value={plain} size="icon" variant="ghost" label="Copiar respuesta" className="h-7 w-7 text-muted-foreground" />
+            )}
             <SpeakButton id={entry.id} text={entry.blocks.filter((block) => block.kind === "text").map((block) => (block.kind === "text" ? block.text : "")).join("\n\n")} />
             {tables.length > 0 && (
               <ExportButtons

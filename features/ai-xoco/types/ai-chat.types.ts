@@ -1,3 +1,5 @@
+import type { AiChart, AiTable } from "@/types/ai-visuals";
+
 // Mismo contrato que xoco-api (src/ai-chat): eventos del stream y config.
 
 export type AiProviderKey = "claude" | "openai";
@@ -14,23 +16,8 @@ export interface AiChatConfig {
   maxSteps: number;
 }
 
-export type AiValueFormat = "moneda" | "numero" | "porcentaje" | "texto";
-
-export interface AiChart {
-  titulo: string;
-  tipo: "barras" | "lineas" | "area" | "pastel";
-  etiquetas: string[];
-  series: { nombre: string; valores: number[] }[];
-  formato?: Exclude<AiValueFormat, "texto">;
-  nota?: string;
-}
-
-export interface AiTable {
-  titulo: string;
-  columnas: { titulo: string; formato?: AiValueFormat }[];
-  filas: (string | number | null)[][];
-  nota?: string;
-}
+// Gráficas y tablas: compartidas con el informe semanal (ver types/ai-visuals.ts).
+export type { AiChart, AiTable, AiValueFormat } from "@/types/ai-visuals";
 
 export type AiFileFormat = "excel" | "pdf" | "csv" | "txt" | "md" | "json";
 
@@ -102,6 +89,16 @@ export type AssistantBlock =
   | { kind: "table"; table: AiTable }
   | { kind: "file"; file: AiFile }
   | { kind: "error"; message: string };
+
+/** Partes de una respuesta que se pueden llevar al informe semanal (texto, gráficas y tablas). */
+export type ReportableBlock = { kind: "text"; text: string } | { kind: "chart"; chart: AiChart } | { kind: "table"; table: AiTable };
+
+/** Tienda y semana del informe que se arma en la Pizarra semanal (la IA enfoca sus respuestas ahí). */
+export interface AiReportContext {
+  posConfigId: number;
+  /** Viernes con el que cierra la semana (YYYY-MM-DD). */
+  weekEnd: string;
+}
 
 export type ChatEntry =
   | { id: string; role: "user"; text: string; attachments?: ChatAttachment[] }

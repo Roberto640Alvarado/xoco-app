@@ -171,4 +171,25 @@ export const MODULE_INFO: Record<ModuleKey, ModuleInfo> = {
     note: "Es la única sección que ve el rol Planta.",
     vendedorNote: "El Vendedor pide y confirma solo para su tienda, y además Admin debe habilitar su tienda en Inventario por tienda.",
   },
+  "dashboard.pizarra-semanal": {
+    href: "/dashboard/pizarra-semanal",
+    group: "Informe semanal",
+    summary: "Donde se arma el informe de la semana de cada tienda para publicárselo.",
+    contents: [
+      "Números de la semana de la tienda: venta, órdenes, ticket, metas del mes y productos.",
+      "Editor para escribir logros, estrategias y pendientes.",
+      "Xoco IA a un lado para traer análisis, gráficas y tablas al informe (solo Super admin).",
+      "Publicar el informe a la tienda o retirarlo.",
+    ],
+    preview: "kpis",
+    note: "La tienda nunca ve esta pantalla: solo recibe lo que se publica.",
+  },
+  "dashboard.informe-semanal": {
+    href: "/dashboard/informe-semanal",
+    group: "Informe semanal",
+    summary: "El informe de la semana que Admin y Finanzas publicaron para la tienda.",
+    contents: ["Los informes publicados, semana por semana.", "Los números de la semana tal como estaban al publicarse.", "Copiar el informe para compartirlo."],
+    preview: "kpis",
+    vendedorNote: "El Vendedor solo ve los informes de su propia tienda.",
+  },
 };

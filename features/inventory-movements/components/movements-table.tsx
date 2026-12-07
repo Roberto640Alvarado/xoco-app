@@ -24,7 +24,7 @@ import { useResolveInventoryMovement } from "../hooks/use-resolve-inventory-move
 import type { InventoryMovement, InventoryMovementStatus, InventoryMovementType } from "../types/inventory-movement.types";
 import type { ApiError } from "@/lib/api/client";
 
-const TYPE_LABEL: Record<InventoryMovementType, string> = {
+export const TYPE_LABEL: Record<InventoryMovementType, string> = {
   MERMA: "Merma",
   REGALIA: "Regalía",
   DEGUSTACION: "Degustación",
@@ -40,13 +40,13 @@ const TYPE_ICON: Record<InventoryMovementType, typeof PackageX> = {
   TRASLADO: ArrowRightLeft,
 };
 
-const ROLE_LABEL: Record<InventoryMovement["registeredByRole"], string> = {
+export const ROLE_LABEL: Record<InventoryMovement["registeredByRole"], string> = {
   SUPER_ADMIN: "Super admin",
   FINANZAS: "Finanzas",
   VENDEDOR: "Vendedor",
 };
 
-const STATUS_LABEL: Record<InventoryMovementStatus, string> = {
+export const STATUS_LABEL: Record<InventoryMovementStatus, string> = {
   PENDIENTE: "Pendiente",
   EN_CAMINO: "En camino",
   RECIBIDO: "Recibido",
@@ -270,6 +270,8 @@ interface MovementsTableProps {
   statusInfo?: InfoTopic;
   /** Filtros por columna en el encabezado (por defecto sí). */
   columnFilters?: boolean;
+  /** Avisa las filas que pasan los filtros, de todas las páginas (para "Exportar"). Pasar una función estable. */
+  onFilteredRowsChange?: (rows: InventoryMovement[]) => void;
 }
 
 export function MovementsTable({
@@ -282,6 +284,7 @@ export function MovementsTable({
   emptyMessage = "Todavía no hay movimientos registrados.",
   statusInfo = "estados-movimiento",
   columnFilters = true,
+  onFilteredRowsChange,
 }: MovementsTableProps) {
   const resolve = useResolveInventoryMovement();
   const [target, setTarget] = useState<InventoryMovement | null>(null);
@@ -448,6 +451,7 @@ export function MovementsTable({
         tourId="movements-table"
         columnFilters={columnFilters}
         onRowClick={setDetailTarget}
+        onFilteredRowsChange={onFilteredRowsChange}
       />
 
       <MovementDetailDialog

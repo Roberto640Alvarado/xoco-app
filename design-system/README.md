@@ -6,7 +6,7 @@ Aquí vive todo lo visual del panel: qué componentes existen, cuándo usar cada
 
 ## Dónde vive cada cosa
 
-- `design-system/components/`: los componentes propios del panel (SectionCard, Panel, ChocolateBarLoader, TourGuideCard, NoticeCard, InfoBadge, ChangeIndicator, ComparisonStat, SegmentedControl, DateTimePicker, QuantityStepper, ProgressSteps, HelpSteps, PreviewSheet, DeliveryTruck, SuccessCelebration, ValueBox, DataTable). Se importan con `@/design-system/components/<nombre>`.
+- `design-system/components/`: los componentes propios del panel (SectionCard, Panel, ChocolateBarLoader, TourGuideCard, NoticeCard, InfoBadge, ChangeIndicator, ComparisonStat, SegmentedControl, DateTimePicker, QuantityStepper, ProgressSteps, HelpSteps, PreviewSheet, DeliveryTruck, SuccessCelebration, ValueBox, DataTable, AiChartView, AiTableView, GoalProgress, TrendStat, SplitBar, RankedBarList, InsightList, CheckSection, CopyButton). Se importan con `@/design-system/components/<nombre>`.
 - `components/ui/`: los componentes base de shadcn/ui (Button, Input, Select, Dialog...), instalados con la CLI.
 - `design-system/showcase.tsx`: catálogo en vivo de todo lo anterior.
 
@@ -78,6 +78,23 @@ Texto de las cards: una frase corta, sin guiones largos ("—"), y los botones s
 - Listados que pagina la API: el Excel trae TODAS las páginas con los mismos filtros de la pantalla (ej. `fetchAllPosTickets` en Órdenes); `ExportExcelButton` acepta `sheets` async para eso.
 - `TablePagination` (`design-system/components/table-pagination.tsx`): el pie de paginación (Mostrando X–Y de N, filas por página y botones). Lo usa `DataTable` y los listados que pagina la API (ej. Tickets → Órdenes).
 - Tabla de captura (Conteo): `ValueBox` (`design-system/components/value-box.tsx`) para el valor de solo lectura y un `Input` con borde marcado para el editable. El campo arranca vacío con el valor de referencia como placeholder; al escribir se marca con borde `primary` y debajo sale una `InfoBadge` `sm` con la diferencia (Cuadra en `success`, Sobran en `info`, Faltan en `warning`). Enter o ↓ pasa al siguiente campo y ↑ al anterior.
+
+## Gráficas, tablas y metas de informe
+
+- `AiChartView` (`design-system/components/ai-chart-view.tsx`): gráfica con el formato de Xoco IA (`barras`, `lineas`, `area`, `pastel`), título, nota y `actions` junto al título. La usan el chat de Xoco IA (con Excel/PDF) y el Informe semanal, que guarda la gráfica como datos y la vuelve a dibujar igual (también los KPIs de la semana).
+- `AiTableView` (`design-system/components/ai-table-view.tsx`): tabla con el formato de Xoco IA: números a la derecha, encabezado fijo, scroll horizontal en celular y `actions` junto al título.
+- `GoalProgress` (`design-system/components/goal-progress.tsx`): avance contra una meta: % grande, barra de alcance (ámbar por debajo, verde al cumplir) y, con `expectedPercent`, una rayita de dónde se debería ir a la fecha con la frase "Vas al ritmo / Vas atrás". `remaining` dice cuánto falta. Sin meta dice "Sin meta" en vez de 0%. Lo usan las metas del mes del Informe semanal.
+- `TrendStat` (`design-system/components/trend-stat.tsx`): un número grande con su cambio contra el período anterior en una frase ("12% más que la semana pasada") y el valor de antes. Para el resumen de arriba de un informe.
+- `SplitBar` (`design-system/components/split-bar.tsx`): cómo se reparte un total entre 2–4 partes (ej. efectivo contra tarjeta). Una barra partida y debajo cada parte con su color, nombre, monto y %: nunca depende solo del color. Úsala en vez de un pastel cuando son pocas partes.
+- `RankedBarList` (`design-system/components/ranked-bar-list.tsx`): ranking (ej. productos más vendidos) con posición, nombre, barra proporcional y monto.
+- `CheckSection` y `CheckAll` (`design-system/components/check-card.tsx`): sección tipo acordeón con casilla. La flecha y el título enrollan o despliegan el contenido; la pastilla de la derecha ("Agregar" / "Agregada") la marca. Marcada lleva borde de marca; sin marcar, el contenido se ve apagado. `CheckAll` es el "Seleccionar todo" con estado a medias. Para elegir qué se incluye en algo viendo el contenido completo, como las secciones del Informe semanal. `role="checkbox"` y `aria-expanded` para lectores de pantalla.
+- `RankedBarList` también acepta `showRank={false}`, `color` y `tag` por fila (ej. métodos de pago coloreados por tipo).
+- `InsightList` (`design-system/components/insight-list.tsx`): conclusiones cortas en lenguaje simple con tono `good` / `warning` / `info` (ícono + color + texto para lectores de pantalla).
+- `CopyButton` (`design-system/components/copy-button.tsx`): copia al portapapeles y muestra "Copiado". `value` puede ser una función para armar el texto al copiar (ej. el informe completo). Lo usan Xoco IA y el Informe semanal.
+
+## Editor del informe semanal
+
+El informe se escribe con Tiptap (`features/weekly-reports`): barra de formato (deshacer, títulos H2/H3, negrita, cursiva, subrayado, tachado, resaltado, listas, pendientes, cita, separador, alineación y enlace) y las gráficas/tablas de Xoco IA como bloques que se arrastran o se quitan. La tipografía del contenido vive en `.report-content` (`app/globals.css`) y es la misma en la Pizarra y en la vista de la tienda.
 
 ## Recibo de orden
 

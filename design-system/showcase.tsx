@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ClipboardCheck, DollarSign, Eye, Loader2, MousePointerClick, Package, PackagePlus, Plus, Save, Send, Trash2, Warehouse } from "lucide-react";
+import { ClipboardCheck, DollarSign, Eye, Receipt, Target, Loader2, MousePointerClick, Package, PackagePlus, Plus, Save, Send, Trash2, Warehouse } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChangeIndicator } from "@/design-system/components/change-indicator";
 import { ChocolateBreak } from "@/design-system/components/chocolate-break";
@@ -24,6 +24,15 @@ import { NoticeCard } from "@/design-system/components/notice-card";
 import { SectionCard } from "@/design-system/components/section-card";
 import { TourGuideCard } from "@/design-system/components/tour-guide-card";
 import { ValueBox } from "@/design-system/components/value-box";
+import { AiChartView } from "@/design-system/components/ai-chart-view";
+import { AiTableView } from "@/design-system/components/ai-table-view";
+import { CopyButton } from "@/design-system/components/copy-button";
+import { GoalProgress } from "@/design-system/components/goal-progress";
+import { TrendStat } from "@/design-system/components/trend-stat";
+import { SplitBar } from "@/design-system/components/split-bar";
+import { RankedBarList } from "@/design-system/components/ranked-bar-list";
+import { InsightList } from "@/design-system/components/insight-list";
+import { CheckAll, CheckSection } from "@/design-system/components/check-card";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { InfoHint } from "@/features/inventory-guide/components/info-hint";
 
@@ -605,6 +614,108 @@ function GuidedFormsSection() {
   );
 }
 
+function CheckSectionsSpecimen() {
+  const options = [
+    { key: "venta", title: "Resumen de la semana", description: "CheckSection: la flecha enrolla, la pastilla agrega.", icon: DollarSign, sample: "Venta $5,820.50 (+11.7%)" },
+    { key: "metas", title: "Metas del mes", description: "Sin marcar, el contenido se ve apagado.", icon: Target, sample: "Al 8% de la meta" },
+  ];
+  const [picked, setPicked] = useState<string[]>(["venta"]);
+  const [open, setOpen] = useState<string[]>(["venta", "metas"]);
+  const all = picked.length === options.length ? true : picked.length === 0 ? false : "mixed";
+  return (
+    <div className="flex flex-col gap-3">
+      <CheckAll checked={all} onChange={(next) => setPicked(next ? options.map((option) => option.key) : [])} label="Seleccionar todo" className="self-start" />
+      {options.map((option) => (
+        <CheckSection
+          key={option.key}
+          checked={picked.includes(option.key)}
+          onCheckedChange={(checked) => setPicked((current) => (checked ? [...current, option.key] : current.filter((key) => key !== option.key)))}
+          open={open.includes(option.key)}
+          onOpenChange={(next) => setOpen((current) => (next ? [...current, option.key] : current.filter((key) => key !== option.key)))}
+          title={option.title}
+          description={option.description}
+          icon={option.icon}
+        >
+          <p className="text-sm">{option.sample}</p>
+        </CheckSection>
+      ))}
+    </div>
+  );
+}
+
+function ReportVisualsSection() {
+  return (
+    <Section
+      id="informes"
+      title="Gráficas, tablas y metas de informe"
+      description="Los visores de Xoco IA y el avance de metas. Los usan el chat de Xoco IA y el Informe semanal (Pizarra y vista de la tienda)."
+    >
+      <div className="grid gap-3 lg:grid-cols-2">
+        <AiChartView
+          chart={{
+            titulo: "Venta por día",
+            tipo: "barras",
+            etiquetas: ["Sáb 28", "Dom 29", "Lun 30", "Mar 1", "Mié 2", "Jue 3", "Vie 4"],
+            series: [
+              { nombre: "Esta semana", valores: [820, 1140, 560, 610, 590, 700, 980] },
+              { nombre: "Semana anterior", valores: [760, 1010, 600, 540, 620, 650, 900] },
+            ],
+            formato: "moneda",
+            nota: "AiChartView: barras, líneas, área o pastel; `actions` para botones junto al título.",
+          }}
+        />
+        <AiTableView
+          table={{
+            titulo: "Productos más vendidos",
+            columnas: [{ titulo: "Producto", formato: "texto" }, { titulo: "Unidades", formato: "numero" }, { titulo: "Venta", formato: "moneda" }],
+            filas: [
+              ["Bombones x6", 42, 336],
+              ["Tableta 85%", 31, 248],
+              ["Crocks 100 g", 18, 126],
+            ],
+            nota: "AiTableView: números a la derecha, encabezado fijo y scroll en celular.",
+          }}
+          actions={<CopyButton value="Productos más vendidos" label="Copiar" variant="ghost" size="sm" className="h-7 px-2 text-xs font-normal text-muted-foreground" />}
+        />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <GoalProgress label="Venta del mes" icon={Target} actual="$12,450.00" target="$15,000.00" reachPercent={83} expectedPercent={20} remaining="Faltan $2,550.00 (unos $102.00 por día)" hint="GoalProgress: la rayita marca dónde deberías ir hoy" />
+        <GoalProgress label="Ticket promedio del mes" icon={Receipt} actual="$9.80" target="$9.50" reachPercent={103.2} hint="Verde al cumplirla" />
+        <GoalProgress label="Visitas del mes" actual="1,240" target={null} reachPercent={null} hint="Sin meta configurada" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <TrendStat label="Venta" icon={DollarSign} value="$3,240.50" changePercent={12.4} previousValue="$2,883.00" />
+        <TrendStat label="Órdenes (clientes)" value="412" changePercent={-6.1} previousValue="439" />
+        <TrendStat label="Ticket promedio" icon={Receipt} value="$7.87" changePercent={0} previousValue="$7.87" />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SplitBar
+          totalLabel="$3,240.50 en total"
+          segments={[
+            { label: "Efectivo", value: 1980, valueLabel: "$1,980.00", color: "var(--chart-1)" },
+            { label: "Tarjeta y otros medios", value: 1260.5, valueLabel: "$1,260.50", color: "var(--chart-2)" },
+          ]}
+        />
+        <RankedBarList
+          items={[
+            { key: "a", label: "Trufa clásica", value: 120, valueLabel: "$840.00", detail: "120 uds" },
+            { key: "b", label: "Barra 70 %", value: 64, valueLabel: "$512.00", detail: "64 uds" },
+            { key: "c", label: "Crocks 100 g", value: 18, valueLabel: "$126.00", detail: "18 uds" },
+          ]}
+        />
+      </div>
+      <CheckSectionsSpecimen />
+      <InsightList
+        items={[
+          { key: "1", tone: "good", title: "Vendiste 12% más que la semana pasada", detail: "InsightList: frases cortas con ícono y tono" },
+          { key: "2", tone: "warning", title: "Vinieron menos clientes (-6%)", detail: "Pero cada uno gastó lo mismo" },
+          { key: "3", tone: "info", title: "El mejor día fue el sábado" },
+        ]}
+      />
+    </Section>
+  );
+}
+
 export function DesignSystemShowcase() {
   return (
     <div className="flex flex-col gap-4">
@@ -615,6 +726,7 @@ export function DesignSystemShowcase() {
       <ComparisonSection />
       <CardsSection />
       <TablesSection />
+      <ReportVisualsSection />
     </div>
   );
 }

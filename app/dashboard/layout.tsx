@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, Coins, House, KeyRound, MessageCircle, Plug, Building2, ChefHat, CalendarCheck2, CalendarClock, ClipboardList, DollarSign, GitCompareArrows, LayoutDashboard, ListOrdered, Package, PackageMinus, PackagePlus, Receipt, ReceiptText, Search, Settings, Store, Tags, TrendingUp, Users, Wallet, Warehouse } from "lucide-react";
+import { BookOpenCheck, ClipboardPen, Coins, Inbox, House, KeyRound, MessageCircle, Plug, Building2, ChefHat, CalendarCheck2, CalendarClock, ClipboardList, DollarSign, GitCompareArrows, LayoutDashboard, ListOrdered, Package, PackageMinus, PackagePlus, Receipt, ReceiptText, Search, Settings, Store, Tags, TrendingUp, Users, Wallet, Warehouse } from "lucide-react";
 import { useMemo } from "react";
 import { DashboardShell, type DashboardNavItem } from "@/components/layout/dashboard-shell";
 import { XocoNavIcon } from "@/features/ai-xoco/components/xoco-nav-icon";
@@ -9,6 +9,7 @@ import { useStockRequestNotifications } from "@/features/stock-requests/hooks/us
 import { getDashboardPath } from "@/features/auth/utils/get-dashboard-path";
 import { useAuthStore } from "@/store/auth-store";
 import { useCanUseInventory } from "@/features/inventory-access/hooks/use-inventory-access";
+import { useCanSeeWeeklyReport } from "@/features/weekly-reports/hooks/use-weekly-report-access";
 
 // Todos los reportes viven en un solo bloque sin título (el usuario pidió
 // quitar las secciones "General" y "Reportes"); solo "Sistema" conserva
@@ -20,6 +21,8 @@ import { useCanUseInventory } from "@/features/inventory-access/hooks/use-invent
 // (mensual/diaria y su desglose por medio de pago), Mayoreo (venta a granel
 // y quién compra) y Tickets. "Cierre del mes" queda como ítem directo porque
 // no comparte tipo con ninguno.
+const WEEKLY_REPORT_HREF = "/dashboard/informe-semanal";
+
 const NAV_ITEMS: DashboardNavItem[] = [
   // Inicio: bienvenida y accesos según el rol (todos los roles, también Planta).
   { label: "Inicio", href: "/dashboard/inicio", icon: House, group: "", roles: ["SUPER_ADMIN", "FINANZAS", "VENDEDOR", "PLANTA"] },
@@ -74,6 +77,12 @@ const NAV_ITEMS: DashboardNavItem[] = [
     ],
   },
   { label: "Cierre del mes", href: "/dashboard/cierre-mes", icon: CalendarCheck2, group: "", roles: ["SUPER_ADMIN", "FINANZAS"], moduleKey: "dashboard.cierre-mes" },
+
+  // Informe semanal por tienda: Admin y Finanzas lo arman en la Pizarra
+  // (editor + números de la semana + Xoco IA para el Super admin) y la
+  // tienda lo recibe, ya publicado, en "Informe semanal".
+  { label: "Pizarra semanal", href: "/dashboard/pizarra-semanal", icon: ClipboardPen, group: "", roles: ["SUPER_ADMIN", "FINANZAS"], moduleKey: "dashboard.pizarra-semanal" },
+  { label: "Informe semanal", href: WEEKLY_REPORT_HREF, icon: Inbox, group: "", roles: ["VENDEDOR"], moduleKey: "dashboard.informe-semanal" },
 
   // Submenú Inventario (ver plan-history): pantallas separadas.
   // - Conteo: existencia por producto. Admin/Finanzas la capturan (conteo
@@ -147,6 +156,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // El Vendedor solo ve la sección Inventario si habilitaron su tienda
   // (Administración → Inventario); Admin/Finanzas/Planta siempre la ven.
   const { canUse: canUseInventory } = useCanUseInventory();
+  // Igual con el Informe semanal (Administración → Informe semanal).
+  const { canSee: canSeeWeeklyReport } = useCanSeeWeeklyReport();
 
   const movementCount = movementNotifications?.movements ?? 0;
   const requestCount = requestNotifications?.pending ?? 0;
@@ -155,7 +166,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // inyectados — se recalcula únicamente cuando cambian los contadores o
   // el rol.
   const navItems = useMemo<DashboardNavItem[]>(() => {
-    const baseItems = canUseInventory ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.label !== "Inventario");
+    const baseItems = NAV_ITEMS.filter((item) => (canUseInventory || item.label !== "Inventario") && (canSeeWeeklyReport || !("href" in item) || item.href !== WEEKLY_REPORT_HREF));
     if (movementCount + requestCount === 0) return baseItems;
     const countByHref: Record<string, number> = {
       [BADGE_HREF.movements]: movementCount,
@@ -172,7 +183,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           }
         : item,
     );
-  }, [movementCount, requestCount, role, canUseInventory]);
+  }, [movementCount, requestCount, role, canUseInventory, canSeeWeeklyReport]);
 
   return (
     <DashboardShell navItems={navItems} dashboardHref={getDashboardPath(role)}>
