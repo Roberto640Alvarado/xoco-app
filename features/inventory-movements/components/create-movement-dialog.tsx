@@ -16,8 +16,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ProductPicker, type ProductPickerItem } from "@/design-system/components/product-picker";
 import { cn } from "@/lib/utils";
+import { formatInteger, formatKg } from "@/lib/format";
 import { useInventoryItems } from "@/features/inventory/hooks/use-inventory-items";
 import { useCreateInventoryMovement } from "../hooks/use-create-inventory-movement";
 import { createMovementSchema, type CreateMovementFormValues } from "../schemas/create-movement.schema";
@@ -87,8 +88,8 @@ interface CreateMovementDialogProps {
 // Modal de "Registrar movimiento" — mismo patrón que CreateUserModal
 // (Dialog controlado desde afuera, éxito visible que auto-cierra, error
 // inline sin cerrar). El producto se elige del mismo catálogo que ya usa
-// InventoryTable (GET .../items) para no duplicar una lista de productos
-// aparte.
+// InventoryTable (GET .../items), con ProductPicker: buscador + filtro por
+// categoría, para no recorrer todo el catálogo al registrar una merma.
 export function CreateMovementDialog({
   open,
   onOpenChange,
@@ -139,11 +140,22 @@ export function CreateMovementDialog({
   const isEntry = selectedType === "ENTRADA";
 
   const errorMessage = (createMovement.error as ApiError | null)?.message;
-  const sortedItems = [...(items ?? [])].sort((a, b) => a.productName.localeCompare(b.productName));
+  // Catálogo de la tienda para el selector: categoría para filtrar y la
+  // existencia estimada a la derecha, para confirmar que es el producto correcto.
+  const pickerItems: ProductPickerItem[] = (items ?? []).map((item) => ({
+    id: item.productId,
+    name: item.productName,
+    category: item.categoryName || "Sin categoría",
+    detail: item.recipe
+      ? "Receta"
+      : item.estimatedQuantity === null
+        ? "Sin contar"
+        : `Hay ${item.unit === "kg" ? formatKg(item.estimatedQuantity) : `${formatInteger(item.estimatedQuantity)} u`}`,
+  }));
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-foreground">
             {isEntry ? "Registrar entrada" : "Registrar movimiento"}
@@ -168,36 +180,22 @@ export function CreateMovementDialog({
                 : "Movimiento registrado correctamente."}
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-            <div className="flex flex-col gap-1.5">
+          <form onSubmit={handleSubmit(onSubmit)} className="flex min-w-0 flex-col gap-4" noValidate>
+            <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor="movement-product">Producto</Label>
               <Controller
                 control={control}
                 name="productId"
                 render={({ field }) => (
-                  <Select
-                    value={field.value ? String(field.value) : undefined}
-                    onValueChange={(next) => field.onChange(Number(next))}
-                  >
-                    <SelectTrigger id="movement-product" className="w-full">
-                      <SelectValue placeholder={itemsLoading ? "Cargando..." : "Selecciona un producto"}>
-                        {(raw: string) =>
-                          raw
-                            ? (sortedItems.find((item) => String(item.productId) === raw)?.productName ?? raw)
-                            : itemsLoading
-                              ? "Cargando..."
-                              : "Selecciona un producto"
-                        }
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {sortedItems.map((item) => (
-                        <SelectItem key={item.productId} value={String(item.productId)}>
-                          {item.productName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <ProductPicker
+                    items={pickerItems}
+                    value={field.value}
+                    onChange={field.onChange}
+                    isLoading={itemsLoading}
+                    ariaLabel="Producto"
+                    searchId="movement-product"
+                    invalid={Boolean(errors.productId)}
+                  />
                 )}
               />
               {errors.productId && <p className="text-xs text-destructive">{errors.productId.message}</p>}

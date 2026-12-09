@@ -13,6 +13,7 @@ import { InfoBadge, type InfoBadgeTone } from "@/design-system/components/info-b
 import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { DateTimePicker, toLocalDateTime } from "@/design-system/components/date-time-picker";
 import { QuantityStepper } from "@/design-system/components/quantity-stepper";
+import { ProductPicker, type ProductPickerItem } from "@/design-system/components/product-picker";
 import { ProgressSteps } from "@/design-system/components/progress-steps";
 import { DeliveryTruck } from "@/design-system/components/delivery-truck";
 import { HelpSteps } from "@/design-system/components/help-steps";
@@ -322,7 +323,27 @@ function QuantitySpecimen() {
       <Specimen label="QuantityStepper: kg, sin responder (null)">
         <QuantityStepper value={kilos} onChange={setKilos} step={0.5} suffix="kg" ariaLabel="Kilos de ejemplo" />
       </Specimen>
+      <ProductPickerSpecimen />
     </>
+  );
+}
+
+const DEMO_PRODUCTS: ProductPickerItem[] = [
+  { id: 1, name: "Bombón de maracuyá", category: "Bombones", detail: "Hay 24 u" },
+  { id: 2, name: "Bombón de café", category: "Bombones", detail: "Hay 18 u" },
+  { id: 3, name: "Bombón de coco", category: "Bombones", detail: "Sin contar" },
+  { id: 4, name: "Brownie clásico", category: "Brownies", detail: "Hay 9 u" },
+  { id: 5, name: "Brownie con nuez", category: "Brownies", detail: "Hay 4 u" },
+  { id: 6, name: "Chocolate 70% cacao", category: "Tabletas", detail: "Hay 1.25 kg" },
+  { id: 7, name: "Chocolate caliente", category: "Bebidas", detail: "Receta" },
+];
+
+function ProductPickerSpecimen() {
+  const [productId, setProductId] = useState<number | undefined>(undefined);
+  return (
+    <Specimen label="ProductPicker: buscador + filtro por categoría (Registrar movimiento)">
+      <ProductPicker items={DEMO_PRODUCTS} value={productId} onChange={setProductId} ariaLabel="Producto de ejemplo" className="max-w-md" />
+    </Specimen>
   );
 }
 

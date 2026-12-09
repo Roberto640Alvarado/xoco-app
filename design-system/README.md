@@ -34,6 +34,7 @@ Tamaños: `lg`, `default`, `sm`, `xs` y los `icon*`. Los botones de las cards us
 ## Cantidades y avance de procesos
 
 - `QuantityStepper` (`design-system/components/quantity-stepper.tsx`): cantidad con botones − / + y campo editable (`step` 1 para piezas, 0.5 para kg). `value={null}` es "sin responder": campo vacío. `size="lg"` para formularios de tienda y planta (botones grandes). Es el control de cantidad de Inventario → Solicitudes (pedir, responder y recibir).
+- `ProductPicker` (`design-system/components/product-picker.tsx`): elegir un producto de un catálogo largo. Buscador por texto (sin importar tildes) + pastillas de categoría ("Todas" y cada categoría con su conteo) que se combinan, y lista agrupada por categoría con un dato corto a la derecha (`detail`, ej. "Hay 12 u"). Úsalo en vez de un `Select` cuando hay más de ~20 productos. Lo usa Registrar movimiento.
 - `ProgressSteps` (`design-system/components/progress-steps.tsx`): línea de pasos de un proceso (hechos en verde, actual resaltado, pendientes en gris; `failed` marca el actual en rojo; `compact` para tarjetas). Repite el estado con número, ✓ o ✕ para no depender del color. La usa el avance de las solicitudes de stock.
 
 ## Formularios guiados (tienda y planta)
