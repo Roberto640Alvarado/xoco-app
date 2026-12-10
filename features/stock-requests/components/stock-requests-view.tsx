@@ -77,6 +77,16 @@ export function StockRequestsView() {
   const { data, isLoading, isError, error } = useStockRequests({ dateFrom: range.dateFrom, dateTo: range.dateTo });
 
   const all = useMemo(() => data ?? [], [data]);
+  // Nombre de la tienda del Vendedor: sale de cualquier solicitud donde participa (recibe o surte).
+  const ownStoreName = useMemo(() => {
+    const own = user?.posConfigId;
+    if (own == null) return undefined;
+    for (const request of all) {
+      if (request.posConfigId === own) return request.storeName;
+      if (request.sourcePosConfigId === own) return request.sourceName;
+    }
+    return undefined;
+  }, [all, user?.posConfigId]);
   const stores = useMemo(() => {
     const map = new Map<number, string>();
     for (const request of all) map.set(request.posConfigId, request.storeName);
@@ -238,8 +248,9 @@ export function StockRequestsView() {
         <NewRequestDialog
           open={newOpen}
           onOpenChange={setNewOpen}
-          storeName={isStore ? all[0]?.storeName : undefined}
+          storeName={isStore ? ownStoreName : undefined}
           chooseStore={!isStore}
+          ownPosConfigId={isStore ? user?.posConfigId : null}
           onCreated={() => setStatus(ALL)}
         />
       )}
