@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { Check, Filter, FilterX, ListFilter, X } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -219,8 +219,17 @@ export function DataTable<T>({
     );
   }, [rows, filters, columns]);
 
+  // Avisa lo filtrado solo cuando de verdad cambió (mismas filas, mismo
+  // orden = no avisa). Sin esto, una pantalla que guarda lo filtrado en su
+  // estado y vuelve a crear las columnas en cada render entraba en un ciclo
+  // infinito al escribir en un filtro (React #185, "Maximum update depth").
+  const lastReported = useRef<T[] | null>(null);
   useEffect(() => {
-    onFilteredRowsChange?.(filteredRows);
+    if (!onFilteredRowsChange) return;
+    const previous = lastReported.current;
+    if (previous && previous.length === filteredRows.length && previous.every((row, index) => row === filteredRows[index])) return;
+    lastReported.current = filteredRows;
+    onFilteredRowsChange(filteredRows);
   }, [filteredRows, onFilteredRowsChange]);
 
   const total = filteredRows.length;
