@@ -1,3 +1,4 @@
+import type { DayComparisonPoint } from "@/design-system/components/day-comparison-chart";
 import type { AiChart } from "@/types/ai-visuals";
 import type { WeekComparison, WeeklyReportKpis } from "../types/weekly-reports.types";
 import { dayMonth, weekdayDay } from "./report-week";
@@ -18,6 +19,25 @@ export function dailyRevenueChart(kpis: WeeklyReportKpis): AiChart {
     formato: "moneda",
     nota: kpis.isWeekClosed ? undefined : `La semana va al ${dayMonth(kpis.throughDate)}: los días que faltan salen en cero.`,
   };
+}
+
+const dayTicket = (revenue: number, orders: number) => (orders > 0 ? Math.round((revenue / orders) * 100) / 100 : 0);
+
+/**
+ * Órdenes (clientes) y ticket promedio de cada día contra el mismo día de la
+ * semana pasada, para DayComparisonChart. Los días que aún no llegan van en
+ * null (sin barra), no en cero, así no parece que no se vendió nada.
+ */
+export function dailyClientsTicketPoints(kpis: WeeklyReportKpis): { orders: DayComparisonPoint[]; ticket: DayComparisonPoint[] } {
+  const orders: DayComparisonPoint[] = [];
+  const ticketPoints: DayComparisonPoint[] = [];
+  for (const day of kpis.daily) {
+    const arrived = day.orders !== null && day.date <= kpis.throughDate;
+    const label = weekdayDay(day.date);
+    orders.push({ label, current: arrived ? (day.orders ?? 0) : null, previous: day.previousOrders });
+    ticketPoints.push({ label, current: arrived ? dayTicket(day.revenue ?? 0, day.orders ?? 0) : null, previous: dayTicket(day.previousRevenue, day.previousOrders) });
+  }
+  return { orders, ticket: ticketPoints };
 }
 
 /** Los KPIs en texto, para el botón Copiar del informe. */

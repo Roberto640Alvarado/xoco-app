@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Bell, CloudSun, MoonStar, Sparkles, Sun, Truck } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { ArrowRight, Bell, CloudSun, MoonStar, Sun, Truck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { XocolatisimoMark } from "@/components/brand/xocolatisimo-mark";
 import { useAuthStore } from "@/store/auth-store";
@@ -13,11 +12,11 @@ import { useStores } from "@/features/sales/hooks/use-stores";
 import { useCanUseInventory } from "@/features/inventory-access/hooks/use-inventory-access";
 import { useMovementNotifications } from "@/features/inventory-movements/hooks/use-movement-notifications";
 import { useStockRequestNotifications } from "@/features/stock-requests/hooks/use-stock-requests";
-import { XocoAgent } from "@/features/ai-xoco/components/xoco-agent";
 import { SHORTCUTS, type HomeShortcut } from "../lib/home-content";
 import { GREETING, dayPart, todayLabel, type DayPart } from "../lib/greeting";
 import { TodaySalesAllStores, TodaySalesMyStore } from "./today-sales";
 import { PlantOrders } from "./plant-orders";
+import { HolidayBadge, HolidaySnow, useHolidaySeason } from "./holiday-snow";
 
 const ROLE_LABEL: Record<UserRole, string> = {
   SUPER_ADMIN: "Super admin",
@@ -61,10 +60,13 @@ function Greeting({ user }: { user: AuthUser }) {
   const part = useDayPart();
   const Icon = PART_ICON[part];
   const firstName = (user.name ?? user.email).split(/[\s@]/)[0];
+  // Diciembre al 6 de enero: nieve leve y "Felices fiestas".
+  const holiday = useHolidaySeason();
 
   return (
     <section className="relative overflow-hidden rounded-2xl border border-[#5a3421]/30 bg-gradient-to-br from-[#2a170e] via-[#3b2216] to-[#5a3421] p-5 text-[#fff8f0] sm:p-7">
       <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-[#e6c77c]/10 blur-3xl" />
+      {holiday && <HolidaySnow />}
       <div className="relative flex items-center gap-4">
         <motion.span
           initial={reduce ? false : { rotate: -20, scale: 0.6, opacity: 0 }}
@@ -78,6 +80,7 @@ function Greeting({ user }: { user: AuthUser }) {
           <p className="text-xs font-medium text-[#f1dcc7]/75 sm:text-sm">
             {todayLabel()} · {ROLE_LABEL[user.role]}
             {user.role === "VENDEDOR" && user.posConfigId != null && <StoreName posConfigId={user.posConfigId} />}
+            {holiday && <HolidayBadge />}
           </p>
           <h1 className="truncate text-2xl font-bold leading-tight sm:text-3xl">
             {GREETING[part]}, {firstName}
@@ -85,36 +88,6 @@ function Greeting({ user }: { user: AuthUser }) {
           <p className="mt-0.5 text-sm text-[#f1dcc7]/85">{SUBTITLE[user.role]}</p>
         </div>
         <XocolatisimoMark className="ml-auto hidden h-16 w-16 shrink-0 text-[#f1dcc7]/25 md:block" />
-      </div>
-    </section>
-  );
-}
-
-function XocoIaAnnouncement() {
-  return (
-    <section className="relative overflow-hidden rounded-2xl border border-[#e6c77c]/40 bg-gradient-to-r from-[#fff8f0] to-[#f6e7d2] p-5 dark:from-[#2a170e] dark:to-[#3b2216]">
-      <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-        <XocoAgent size={110} />
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="mx-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-[#5a3421] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#fff8f0] sm:mx-0">
-            <Sparkles className="h-3 w-3" aria-hidden="true" />
-            Nuevo
-          </span>
-          <h2 className="text-xl font-bold text-[#3b2216] dark:text-[#fff8f0] sm:text-2xl">Xoco IA llegó a Xocolatísimo</h2>
-          <p className="text-sm leading-relaxed text-[#5a3421]/85 dark:text-[#f1dcc7]/85">
-            Pregúntale en tus palabras por ventas, metas, inventario o cualquier dato de Odoo, y te responde con las cifras del panel, gráficas y
-            tablas. Elige entre Claude y ChatGPT.
-          </p>
-          <div className="mt-1 flex flex-wrap justify-center gap-2 sm:justify-start">
-            <Link href="/dashboard/ia-xoco/chat" className={cn(buttonVariants({ size: "sm" }), "bg-[#3b2216] text-[#fff8f0] hover:bg-[#5a3421] dark:bg-[#e6c77c] dark:text-[#2a170e] dark:hover:bg-[#f2d48f]")}>
-              Hablar con Xoco
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link href="/dashboard/ia-xoco/llaves" className={buttonVariants({ size: "sm", variant: "outline" })}>
-              Configurar llaves
-            </Link>
-          </div>
-        </div>
       </div>
     </section>
   );
@@ -215,7 +188,6 @@ export function HomeView() {
       {canSeeSales && (user.role === "SUPER_ADMIN" || user.role === "FINANZAS") && <TodaySalesAllStores />}
       {canSeeSales && user.role === "VENDEDOR" && <TodaySalesMyStore />}
       {user.role === "PLANTA" && <PlantOrders />}
-      {user.role === "SUPER_ADMIN" && <XocoIaAnnouncement />}
       <Shortcuts items={shortcuts} />
     </div>
   );

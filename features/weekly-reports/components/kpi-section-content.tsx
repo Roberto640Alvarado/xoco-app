@@ -2,13 +2,15 @@
 
 import { DollarSign, Receipt, ShoppingBag, Users } from "lucide-react";
 import { AiChartView } from "@/design-system/components/ai-chart-view";
+import { DayComparisonChart } from "@/design-system/components/day-comparison-chart";
+import { ChangeIndicator } from "@/design-system/components/change-indicator";
 import { GoalProgress } from "@/design-system/components/goal-progress";
 import { InsightList } from "@/design-system/components/insight-list";
 import { RankedBarList } from "@/design-system/components/ranked-bar-list";
 import { SplitBar } from "@/design-system/components/split-bar";
 import { TrendStat } from "@/design-system/components/trend-stat";
 import { formatCurrency, formatInteger } from "@/lib/format";
-import { dailyRevenueChart } from "../lib/kpis-to-visuals";
+import { dailyClientsTicketPoints, dailyRevenueChart } from "../lib/kpis-to-visuals";
 import { buildWeekInsights, monthPace, remainingText } from "../lib/week-insights";
 import type { MonthGoal, WeeklyReportKpis, WeeklyReportSection } from "../types/weekly-reports.types";
 
@@ -71,6 +73,27 @@ export function KpiSectionContent({ kpis, section }: KpiSectionContentProps) {
       // Sin título propio: ya lo lleva la sección.
       return <AiChartView chart={{ ...dailyRevenueChart(kpis), titulo: "" }} className="border-0 p-0 sm:p-0" />;
 
+    case "clientes-ticket": {
+      const points = dailyClientsTicketPoints(kpis);
+      return (
+        <div className="flex flex-col gap-6">
+          <DayComparisonChart
+            title="Clientes (órdenes) por día"
+            points={points.orders}
+            format={formatInteger}
+            summary={<WeekTotal label="En la semana" comparison={kpis.orders} format={formatInteger} comparedTo={comparedTo} />}
+          />
+          <DayComparisonChart
+            title="Ticket promedio por día"
+            points={points.ticket}
+            format={formatCurrency}
+            shortFormat={(value) => `$${Math.round(value)}`}
+            summary={<WeekTotal label="Promedio de la semana" comparison={kpis.averageTicket} format={formatCurrency} comparedTo={comparedTo} />}
+          />
+        </div>
+      );
+    }
+
     case "pagos": {
       const mix = kpis.paymentMix;
       if (!mix || mix.total <= 0) return <Empty>Sin pagos registrados en la semana.</Empty>;
@@ -119,4 +142,17 @@ export function KpiSectionContent({ kpis, section }: KpiSectionContentProps) {
         <Empty>Sin productos vendidos en la semana.</Empty>
       );
   }
+}
+
+// "En la semana: 46 ▲ 5% · semana pasada 44": el total arriba de cada gráfica.
+function WeekTotal({ label, comparison, format, comparedTo }: { label: string; comparison: WeeklyReportKpis["orders"]; format: (value: number) => string; comparedTo: string }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      {label}: <span className="font-semibold text-foreground tabular-nums">{format(comparison.current)}</span>
+      <ChangeIndicator diff={comparison.current - comparison.previous} pct={comparison.changePercent === null ? null : comparison.changePercent / 100} />
+      <span className="tabular-nums">
+        {comparedTo.charAt(0).toUpperCase() + comparedTo.slice(1)}: {format(comparison.previous)}
+      </span>
+    </span>
+  );
 }

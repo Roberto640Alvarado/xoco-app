@@ -30,6 +30,8 @@ import { AiTableView } from "@/design-system/components/ai-table-view";
 import { CopyButton } from "@/design-system/components/copy-button";
 import { GoalProgress } from "@/design-system/components/goal-progress";
 import { TrendStat } from "@/design-system/components/trend-stat";
+import { DayComparisonList } from "@/design-system/components/day-comparison-list";
+import { DayComparisonChart } from "@/design-system/components/day-comparison-chart";
 import { SplitBar } from "@/design-system/components/split-bar";
 import { RankedBarList } from "@/design-system/components/ranked-bar-list";
 import { InsightList } from "@/design-system/components/insight-list";
@@ -709,6 +711,27 @@ function ReportVisualsSection() {
         <TrendStat label="Órdenes (clientes)" value="412" changePercent={-6.1} previousValue="439" />
         <TrendStat label="Ticket promedio" icon={Receipt} value="$7.87" changePercent={0} previousValue="$7.87" />
       </div>
+      <DayComparisonChart
+        title="DayComparisonChart: clientes por día"
+        format={(value) => String(value)}
+        points={[
+          { label: "Sáb 12", current: 28, previous: 30 },
+          { label: "Dom 13", current: 18, previous: 14 },
+          { label: "Lun 14", current: null, previous: 17 },
+          { label: "Mar 15", current: null, previous: 22 },
+        ]}
+      />
+      <DayComparisonList
+        columns={[
+          { label: "Clientes (órdenes)", format: (value) => String(value) },
+          { label: "Ticket promedio", icon: Receipt, format: (value) => `$${value.toFixed(2)}` },
+        ]}
+        rows={[
+          { key: "sab", label: "Sáb 12", metrics: [{ current: 28, previous: 30 }, { current: 50.22, previous: 32.37 }] },
+          { key: "dom", label: "Dom 13", metrics: [{ current: 18, previous: 14 }, { current: 29.58, previous: 22.03 }] },
+          { key: "lun", label: "Lun 14", metrics: [{ current: null, previous: 17 }, { current: null, previous: 31.2 }] },
+        ]}
+      />
       <div className="grid gap-4 lg:grid-cols-2">
         <SplitBar
           totalLabel="$3,240.50 en total"

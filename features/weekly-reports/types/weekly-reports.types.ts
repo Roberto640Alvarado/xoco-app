@@ -25,7 +25,7 @@ export interface WeeklyReportSummary {
 }
 
 /** Secciones de números que puede llevar el informe (se marcan en la Pizarra). */
-export type WeeklyReportSection = "resumen" | "destacados" | "metas" | "venta-diaria" | "pagos" | "productos";
+export type WeeklyReportSection = "resumen" | "destacados" | "metas" | "venta-diaria" | "clientes-ticket" | "pagos" | "productos";
 
 /** Cómo le fue a cada tienda al publicar o retirar "Todas las tiendas". */
 export interface StorePublishResult {

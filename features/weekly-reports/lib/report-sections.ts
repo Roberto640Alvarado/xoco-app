@@ -1,4 +1,4 @@
-import { CalendarDays, CreditCard, LayoutGrid, Package, Sparkles, Target, type LucideIcon } from "lucide-react";
+import { CalendarDays, CreditCard, LayoutGrid, Package, Receipt, Sparkles, Target, type LucideIcon } from "lucide-react";
 import type { WeeklyReportSection } from "../types/weekly-reports.types";
 
 export interface ReportSectionInfo {
@@ -14,6 +14,7 @@ export const REPORT_SECTIONS: ReportSectionInfo[] = [
   { key: "destacados", title: "Lo más importante", description: "Frases cortas: qué subió, qué bajó, mejor día y producto estrella.", icon: Sparkles },
   { key: "metas", title: "Metas del mes", description: "Cuánto llevan, si van al ritmo y cuánto falta por día.", icon: Target },
   { key: "venta-diaria", title: "Venta por día", description: "Cada día de esta semana contra la pasada.", icon: CalendarDays },
+  { key: "clientes-ticket", title: "Clientes y ticket por día", description: "Órdenes y ticket promedio de cada día contra la semana pasada.", icon: Receipt },
   { key: "pagos", title: "Cómo pagaron los clientes", description: "Efectivo, tarjetas (POS) y otros medios.", icon: CreditCard },
   { key: "productos", title: "Productos más vendidos", description: "El top de la semana con unidades y monto.", icon: Package },
 ];

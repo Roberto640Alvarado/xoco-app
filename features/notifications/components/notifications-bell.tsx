@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, Bell, BellOff, CheckCheck, CheckCircle2, ChevronRight, FileText, Inbox, PackageMinus, PackagePlus, RefreshCw, Truck, XCircle, type LucideIcon } from "lucide-react";
+import { Bell, BellOff, CheckCheck, CheckCircle2, ChevronRight, FileText, Inbox, Package, PackagePlus, RefreshCw, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { SegmentedControl } from "@/design-system/components/segmented-control";
@@ -13,20 +13,25 @@ import type { AppNotification, NotificationKind, NotificationTone } from "../typ
 
 type Filter = "todas" | "no-leidas";
 
-/** De qué se trata cada notificación: ícono y etiqueta. */
+/** De qué se trata cada notificación: ícono y etiqueta (el ícono dice el tipo: inventario, solicitud o informe). */
 const KIND: Record<NotificationKind, { label: string; icon: LucideIcon }> = {
   report: { label: "Informe semanal", icon: FileText },
   request: { label: "Solicitud de stock", icon: PackagePlus },
-  movement: { label: "Inventario", icon: PackageMinus },
+  movement: { label: "Inventario", icon: Package },
 };
 
-/** Color según lo que pide: atender (ámbar), listo (verde), rechazado (rojo) o dato (azul). */
-const TONE: Record<NotificationTone, { box: string; badge: LucideIcon }> = {
-  warning: { box: "bg-amber-500/12 text-amber-700 dark:text-amber-300", badge: AlertTriangle },
-  info: { box: "bg-sky-500/12 text-sky-700 dark:text-sky-300", badge: Truck },
-  success: { box: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300", badge: CheckCircle2 },
-  danger: { box: "bg-rose-500/12 text-rose-700 dark:text-rose-300", badge: XCircle },
+/** Tinte del ícono según lo que pide: atender (ámbar), listo (verde), rechazado (rojo) o dato (azul). */
+const TONE: Record<NotificationTone, string> = {
+  warning: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  info: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+  success: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  danger: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
 };
+
+/** "registró centrika@xocolatisimo.com.sv" → "registró centrika": el correo completo solo estorba. */
+function shortenEmails(text: string): string {
+  return text.replace(/([\w.+-]+)@[\w-]+(?:\.[\w-]+)+/g, "$1");
+}
 
 const STORE_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/El_Salvador" });
 const SHORT = new Intl.DateTimeFormat("es-SV", { timeZone: "America/El_Salvador", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -53,39 +58,32 @@ function groupLabel(iso: string, now: number): string {
 function NotificationRow({ item, now, index, onOpen }: { item: AppNotification; now: number; index: number; onOpen: () => void }) {
   const reduce = useReducedMotion();
   const kind = KIND[item.kind];
-  const tone = TONE[item.tone];
-  // Informe semanal: ícono del informe en el color de la marca; lo demás, por lo que pide.
-  const MainIcon = item.kind === "report" ? FileText : tone.badge;
   return (
-    <motion.li layout={!reduce} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 8) * 0.03 }}>
+    <motion.li layout={!reduce} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 8) * 0.03 }} className="border-b border-border/60 last:border-b-0">
       <button
         type="button"
         onClick={onOpen}
         className={cn(
-          "group relative flex w-full items-start gap-3 rounded-2xl border px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          item.read ? "border-transparent hover:bg-muted/60" : "border-primary/15 bg-primary/[0.04] hover:bg-primary/[0.07]",
+          // Sin tarjeta: filas a lo ancho. Las ya abiertas quedan en gris leve; las nuevas, sobre blanco y en negrita.
+          "group flex w-full items-start gap-3 px-4 py-3.5 text-left sm:px-5 transition-colors focus-visible:bg-muted focus-visible:outline-none",
+          item.read ? "bg-muted/45 hover:bg-muted/70" : "bg-background hover:bg-muted/40",
         )}
       >
-        <span className={cn("relative flex size-11 shrink-0 items-center justify-center rounded-xl", item.kind === "report" ? "bg-primary/12 text-primary" : tone.box, item.read && "opacity-70")}>
-          <MainIcon className="size-5" aria-hidden="true" />
-          {item.kind !== "report" && (
-            <span className="absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full border-2 border-background bg-card text-muted-foreground">
-              <kind.icon className="size-3" aria-hidden="true" />
-            </span>
-          )}
+        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", item.read ? "bg-muted text-muted-foreground" : TONE[item.tone])}>
+          <kind.icon className="size-[18px]" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{kind.label}</span>
-            <span className="text-[11px] text-muted-foreground/70">· {relative(item.at, now)}</span>
+          <span className="flex items-baseline justify-between gap-3">
+            <span className={cn("text-sm leading-snug", item.read ? "font-normal text-muted-foreground" : "font-semibold text-foreground")}>{item.title}</span>
+            <span className="hidden shrink-0 text-xs text-muted-foreground/80 tabular-nums sm:inline">{relative(item.at, now)}</span>
           </span>
-          <span className={cn("mt-0.5 block text-sm leading-snug", item.read ? "font-medium text-foreground/80" : "font-semibold text-foreground")}>{item.title}</span>
-          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{item.description}</span>
+          <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
+            <span className="sm:hidden">{relative(item.at, now)} · </span>
+            {kind.label} · {shortenEmails(item.description)}
+          </span>
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-3 pt-1">
-          {!item.read ? <span className="size-2.5 rounded-full bg-primary" aria-label="Sin leer" /> : <span className="size-2.5" aria-hidden="true" />}
-          <ChevronRight className="size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-        </span>
+        <ChevronRight className="mt-2.5 hidden size-4 shrink-0 sm:block text-muted-foreground/0 transition-all group-hover:translate-x-0.5 group-hover:text-muted-foreground/60" aria-hidden="true" />
+        {!item.read && <span className="sr-only">Sin leer</span>}
       </button>
     </motion.li>
   );
@@ -94,9 +92,10 @@ function NotificationRow({ item, now, index, onOpen }: { item: AppNotification; 
 /**
  * Campana de notificaciones (arriba a la derecha): el globo cuenta las que no
  * se han leído. Al tocarla abre un panel con "Todas" o "No leídas",
- * agrupadas por día; cada una dice de qué es (informe semanal, solicitud,
- * inventario) y al tocarla se marca como leída y lleva a su pantalla (ej. el
- * informe semanal de esa semana). "Marcar todo como leído" limpia el globo.
+ * agrupadas por día, en filas limpias (sin tarjetas): el ícono dice de qué es
+ * (inventario, solicitud, informe), las nuevas van en negrita sobre blanco y
+ * las ya abiertas en gris leve. Al tocar una se marca como leída y lleva a su
+ * pantalla. "Marcar leídas" limpia el globo.
  */
 export function NotificationsBell() {
   const router = useRouter();
@@ -165,14 +164,9 @@ export function NotificationsBell() {
         <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
           <header className="flex flex-col gap-4 border-b border-border px-5 pb-4 pt-5">
             <div className="flex items-start justify-between gap-3 pr-8">
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                  <Bell className="size-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <SheetTitle className="text-lg font-bold leading-tight">Notificaciones</SheetTitle>
-                  <SheetDescription className="text-sm text-muted-foreground">{unread > 0 ? `${unread} sin leer` : "Estás al día"}</SheetDescription>
-                </div>
+              <div>
+                <SheetTitle className="text-lg font-semibold leading-tight tracking-tight">Notificaciones</SheetTitle>
+                <SheetDescription className="text-sm text-muted-foreground">{unread > 0 ? `${unread} sin leer` : "Estás al día"}</SheetDescription>
               </div>
               <button
                 type="button"
@@ -190,24 +184,24 @@ export function NotificationsBell() {
                 onChange={setFilter}
                 options={[
                   { value: "todas", label: `Todas${items.length ? ` · ${items.length}` : ""}`, icon: <Inbox className="h-3.5 w-3.5" aria-hidden="true" /> },
-                  { value: "no-leidas", label: `No leídas${unread ? ` · ${unread}` : ""}`, icon: <span className="size-2 rounded-full bg-primary" aria-hidden="true" /> },
+                  { value: "no-leidas", label: `No leídas${unread ? ` · ${unread}` : ""}` },
                 ]}
               />
               {unread > 0 && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => markAll.mutate()} disabled={markAll.isPending} className="text-primary hover:text-primary">
+                <Button type="button" variant="ghost" size="sm" onClick={() => markAll.mutate()} disabled={markAll.isPending} className="text-muted-foreground hover:text-foreground">
                   <CheckCheck className="size-4" aria-hidden="true" />
-                  Marcar todo como leído
+                  Marcar leídas
                 </Button>
               )}
             </div>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+          <div className="min-h-0 flex-1 overflow-y-auto pb-4">
             {isLoading ? (
-              <div className="flex flex-col gap-2 px-1" aria-busy="true">
+              <div className="flex flex-col gap-1 pt-2" aria-busy="true">
                 {[0, 1, 2, 3].map((index) => (
-                  <div key={index} className="flex gap-3 rounded-2xl p-3">
-                    <div className="size-11 animate-pulse rounded-xl bg-muted" />
+                  <div key={index} className="flex gap-3 px-4 py-3">
+                    <div className="size-9 animate-pulse rounded-xl bg-muted" />
                     <div className="flex-1 space-y-2 pt-1">
                       <div className="h-2.5 w-1/3 animate-pulse rounded bg-muted" />
                       <div className="h-3.5 w-3/4 animate-pulse rounded bg-muted" />
@@ -235,9 +229,9 @@ export function NotificationsBell() {
               </div>
             ) : (
               groups.map((group) => (
-                <section key={group.label} aria-label={group.label} className="mb-3">
-                  <p className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{group.label}</p>
-                  <ul className="flex flex-col gap-1.5">
+                <section key={group.label} aria-label={group.label}>
+                  <p className="px-4 pb-2 pt-4 text-xs font-medium text-muted-foreground sm:px-5">{group.label}</p>
+                  <ul className="flex flex-col border-y border-border/60">
                     {group.items.map((item, index) => (
                       <NotificationRow key={item.id} item={item} now={now} index={index} onOpen={() => go(item)} />
                     ))}
