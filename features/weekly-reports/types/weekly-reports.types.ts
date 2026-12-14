@@ -27,6 +27,28 @@ export interface WeeklyReportSummary {
 /** Secciones de números que puede llevar el informe (se marcan en la Pizarra). */
 export type WeeklyReportSection = "resumen" | "destacados" | "metas" | "venta-diaria" | "clientes-ticket" | "pagos" | "productos";
 
+/** Una tarea del checklist que Admin/Finanzas le dejan a la tienda. */
+export interface ChecklistItem {
+  /** Lo genera la Pizarra; se mantiene al editar para no perder lo cumplido. */
+  id: string;
+  title: string;
+  description: string;
+}
+
+/** Tarea que la tienda ya marcó como cumplida. */
+export interface ChecklistCheck {
+  itemId: string;
+  doneAt: string;
+  doneByEmail: string;
+}
+
+/** Tarea tal como la ve la tienda, con si ya la cumplió. */
+export interface PublishedChecklistItem extends ChecklistItem {
+  done: boolean;
+  doneAt: string | null;
+  doneByEmail: string | null;
+}
+
 /** Cómo le fue a cada tienda al publicar o retirar "Todas las tiendas". */
 export interface StorePublishResult {
   posConfigId: number;
@@ -40,6 +62,10 @@ export interface WeeklyReportBoard extends WeeklyReportSummary {
   storeResults?: StorePublishResult[];
   content: ReportDocument;
   sections: WeeklyReportSection[];
+  /** Checklist del borrador. Puede faltar si la API es anterior. */
+  checklist?: ChecklistItem[];
+  /** Tareas publicadas que la tienda ya cumplió. */
+  checklistChecks?: ChecklistCheck[];
   publishedByEmail: string | null;
 }
 
@@ -131,6 +157,8 @@ export interface PublishedWeeklyReport {
   kpis: WeeklyReportKpis | null;
   /** Secciones publicadas. Puede faltar si la API es anterior: entonces se muestran todas. */
   sections?: WeeklyReportSection[];
+  /** Checklist publicado con lo cumplido. Puede faltar si la API es anterior. */
+  checklist?: PublishedChecklistItem[];
 }
 
 export interface PublishedWeeklyReportItem {
@@ -150,6 +178,7 @@ export interface SaveWeeklyReportPayload {
   weekEnd: string;
   content: ReportDocument;
   sections: WeeklyReportSection[];
+  checklist: ChecklistItem[];
   version: number;
 }
 

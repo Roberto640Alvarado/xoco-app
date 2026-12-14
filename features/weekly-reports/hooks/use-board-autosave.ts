@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiError } from "@/lib/api/client";
 import { saveWeeklyBoard } from "../api/weekly-reports.api";
-import type { ReportDocument, WeeklyReportBoard, WeeklyReportSection } from "../types/weekly-reports.types";
+import type { ChecklistItem, ReportDocument, WeeklyReportBoard, WeeklyReportSection } from "../types/weekly-reports.types";
 import { useUpdateBoardCache } from "./use-update-board-cache";
 
 /** Pausa al escribir antes de guardar. */
@@ -19,12 +19,14 @@ interface AutosaveTarget {
   /** Lo que ya tiene el borrador: se manda completo en cada guardado. */
   content: ReportDocument;
   sections: WeeklyReportSection[];
+  checklist: ChecklistItem[];
 }
 
-/** Lo que se guarda: el texto del informe y las secciones de números marcadas. */
+/** Lo que se guarda: el texto del informe, las secciones de números marcadas y el checklist. */
 export interface BoardDraft {
   content: ReportDocument;
   sections: WeeklyReportSection[];
+  checklist: ChecklistItem[];
 }
 
 function isApiError(error: unknown): error is ApiError {
@@ -45,7 +47,7 @@ export function useBoardAutosave(target: AutosaveTarget) {
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
 
   const versionRef = useRef(target.version);
-  const latestRef = useRef<BoardDraft>({ content: target.content, sections: target.sections });
+  const latestRef = useRef<BoardDraft>({ content: target.content, sections: target.sections, checklist: target.checklist });
   const dirtyRef = useRef(false);
   const savingRef = useRef<Promise<WeeklyReportBoard | null> | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,11 +55,11 @@ export function useBoardAutosave(target: AutosaveTarget) {
 
   /** Un guardado contra la API (sin reintentos): null si no se guardó. */
   const saveOnce = useCallback(async (): Promise<WeeklyReportBoard | null> => {
-    const { content, sections } = latestRef.current;
+    const { content, sections, checklist } = latestRef.current;
     dirtyRef.current = false;
     setState("saving");
     try {
-      const saved = await saveWeeklyBoard({ posConfigId: target.posConfigId, weekEnd: target.weekEnd, content, sections, version: versionRef.current });
+      const saved = await saveWeeklyBoard({ posConfigId: target.posConfigId, weekEnd: target.weekEnd, content, sections, checklist, version: versionRef.current });
       versionRef.current = saved.version;
       updateCache(saved);
       setLastSavedAt(new Date());
@@ -99,7 +101,7 @@ export function useBoardAutosave(target: AutosaveTarget) {
     return last;
   }, [saveOnce]);
 
-  /** Programa un guardado con lo que cambió (el texto, las secciones o ambos). */
+  /** Programa un guardado con lo que cambió (el texto, las secciones, el checklist o varios). */
   const schedule = useCallback(
     (patch: Partial<BoardDraft>) => {
       if (conflictRef.current) return;

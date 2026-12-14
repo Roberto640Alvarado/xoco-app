@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Bell, BellOff, CheckCheck, CheckCircle2, ChevronRight, FileText, Inbox, Package, PackagePlus, RefreshCw, type LucideIcon } from "lucide-react";
+import { Bell, BellOff, CheckCheck, CheckCircle2, ChevronRight, FileText, Inbox, ListChecks, Package, PackagePlus, RefreshCw, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { SegmentedControl } from "@/design-system/components/segmented-control";
@@ -18,6 +18,7 @@ const KIND: Record<NotificationKind, { label: string; icon: LucideIcon }> = {
   report: { label: "Informe semanal", icon: FileText },
   request: { label: "Solicitud de stock", icon: PackagePlus },
   movement: { label: "Inventario", icon: Package },
+  checklist: { label: "Checklist cumplido", icon: ListChecks },
 };
 
 /** Tinte del ícono según lo que pide: atender (ámbar), listo (verde), rechazado (rojo) o dato (azul). */

@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { cn } from "@/lib/utils";
-import type { ReportDocument, WeeklyReportKpis, WeeklyReportSection } from "../types/weekly-reports.types";
+import type { PublishedChecklistItem, ReportDocument, WeeklyReportKpis, WeeklyReportSection } from "../types/weekly-reports.types";
+import { StoreChecklist } from "./store-checklist";
 import { StoreReportView } from "./store-report-view";
 
 type Device = "computadora" | "celular";
@@ -21,6 +22,8 @@ interface ReportPreviewDialogProps {
   kpis: WeeklyReportKpis | undefined;
   sections: readonly WeeklyReportSection[];
   content: ReportDocument;
+  /** Tareas para la tienda (solo lectura en la vista previa). */
+  checklist?: PublishedChecklistItem[];
   /** false si la tienda tiene el Informe semanal oculto (Administración). */
   visibleToStore?: boolean;
   /** Botón para publicar desde la vista previa (abre la confirmación). Sin él, no se muestra. */
@@ -33,7 +36,7 @@ interface ReportPreviewDialogProps {
  * (mismo componente que su pantalla), en computadora o en celular. Usa el
  * texto y las secciones de este momento y los números de hoy.
  */
-export function ReportPreviewDialog({ open, onOpenChange, storeName, title, weekEnd, kpis, sections, content, visibleToStore, onPublish, publishLabel = "Publicar" }: ReportPreviewDialogProps) {
+export function ReportPreviewDialog({ open, onOpenChange, storeName, title, weekEnd, kpis, sections, content, checklist = [], visibleToStore, onPublish, publishLabel = "Publicar" }: ReportPreviewDialogProps) {
   const [device, setDevice] = useState<Device>("computadora");
 
   return (
@@ -81,6 +84,7 @@ export function ReportPreviewDialog({ open, onOpenChange, storeName, title, week
               sections={sections}
               content={content}
               contentKey={`preview-${device}`}
+              checklist={checklist.length > 0 ? <StoreChecklist items={checklist} /> : undefined}
             />
           </div>
         </div>

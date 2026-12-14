@@ -61,3 +61,8 @@ export function fetchMyWeeklyReports(params: { page: number; limit: number; sort
 export function fetchMyWeeklyReport(id: string) {
   return apiGet<PublishedWeeklyReport>(`${MINE}/${id}`);
 }
+
+/** La tienda marca (done) o desmarca una tarea del checklist; devuelve el informe actualizado. */
+export function setMyChecklistItem(reportId: string, itemId: string, done: boolean) {
+  return apiPut<PublishedWeeklyReport>(`${MINE}/${reportId}/checklist/${encodeURIComponent(itemId)}`, { done });
+}

@@ -15,6 +15,7 @@ import { kpisToText } from "../lib/kpis-to-visuals";
 import { ALL_REPORT_SECTIONS } from "../lib/report-sections";
 import { currentWeekEnd, shiftDays, weekLabel } from "../lib/report-week";
 import type { PublishedWeeklyReport } from "../types/weekly-reports.types";
+import { MyReportChecklist } from "./my-report-checklist";
 import { StoreReportView } from "./store-report-view";
 
 const PAGE_SIZE = 12;
@@ -121,6 +122,7 @@ export function MyWeeklyReportsView() {
             sections={report.data.sections ?? ALL_REPORT_SECTIONS}
             content={report.data.content}
             contentKey={`${report.data.id}-${report.data.publishedAt}`}
+            checklist={report.data.checklist && report.data.checklist.length > 0 ? <MyReportChecklist reportId={report.data.id} items={report.data.checklist} /> : undefined}
             actions={
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 {weekPicker}

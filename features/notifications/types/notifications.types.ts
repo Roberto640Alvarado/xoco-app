@@ -1,6 +1,6 @@
 // Mismo contrato que GET /notifications (xoco-api, NotificationsService).
 export type NotificationTone = "info" | "warning" | "success" | "danger";
-export type NotificationKind = "request" | "movement" | "report";
+export type NotificationKind = "request" | "movement" | "report" | "checklist";
 
 export interface AppNotification {
   /** Lleva la versión del evento: si cambia, es otra notificación sin leer. */

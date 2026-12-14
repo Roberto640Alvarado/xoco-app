@@ -1,7 +1,7 @@
 "use client";
 
-import { forwardRef, useState, type ReactNode } from "react";
-import { AlertTriangle, BarChart3, Bot, CheckCircle2, ClipboardPen, CloudUpload, Eye, EyeOff, FileText, Loader2, PenLine, RefreshCw, Send, Store as StoreIcon, Undo2, X } from "lucide-react";
+import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
+import { AlertTriangle, BarChart3, Bot, CheckCircle2, ClipboardPen, CloudUpload, Eye, EyeOff, FileText, ListChecks, Loader2, PenLine, RefreshCw, Send, Store as StoreIcon, Undo2, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CopyButton } from "@/design-system/components/copy-button";
@@ -11,11 +11,13 @@ import { cn } from "@/lib/utils";
 import { useBoardAutosave, type SaveState } from "../hooks/use-board-autosave";
 import { usePublishWeeklyReport } from "../hooks/use-publish-weekly-report";
 import { useUnpublishWeeklyReport } from "../hooks/use-unpublish-weekly-report";
+import { previewChecklist } from "../lib/checklist";
 import { kpisToText } from "../lib/kpis-to-visuals";
 import { isAllStores } from "../lib/all-stores";
 import { ALL_REPORT_SECTIONS, REPORT_SECTIONS } from "../lib/report-sections";
 import { weekLabel } from "../lib/report-week";
-import type { ReportDocument, StorePublishResult, WeeklyReportBoard, WeeklyReportKpis, WeeklyReportSection, WeeklyReportSummary } from "../types/weekly-reports.types";
+import type { ChecklistItem, ReportDocument, StorePublishResult, WeeklyReportBoard, WeeklyReportKpis, WeeklyReportSection, WeeklyReportSummary } from "../types/weekly-reports.types";
+import { ChecklistEditor } from "./checklist-editor";
 import { ReportEditor, type ReportEditorHandle } from "./report-editor";
 import { ReportPreviewDialog } from "./report-preview-dialog";
 import { ReportSectionsPicker } from "./report-sections-picker";
@@ -57,13 +59,17 @@ interface StepSectionProps {
   aside?: ReactNode;
   tourId?: string;
   id?: string;
+  /** Resalta el paso un momento (al llegar desde una notificación). */
+  highlight?: boolean;
   children: ReactNode;
 }
 
 /** Un paso de la Pizarra: número, título, para qué sirve y su contenido. */
-function StepSection({ step, icon: Icon, title, description, aside, tourId, id, children }: StepSectionProps) {
+function StepSection({ step, icon: Icon, title, description, aside, tourId, id, highlight, children }: StepSectionProps) {
   return (
-    <section id={id} aria-labelledby={`${id ?? `paso-${step}`}-titulo`} data-tour={tourId} className="scroll-mt-40 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+    <section id={id} aria-labelledby={`${id ?? `paso-${step}`}-titulo`} data-tour={tourId}
+      className={cn("scroll-mt-40 rounded-2xl border bg-card p-4 shadow-xs transition-[border-color,box-shadow] duration-700 sm:p-5", highlight ? "border-primary shadow-[0_0_0_4px] shadow-primary/20" : "border-border")}
+    >
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground" aria-hidden="true">
@@ -118,9 +124,10 @@ type ConfirmKind = "publish" | "unpublish";
 /**
  * El informe de una tienda y semana en la Pizarra. Arriba, fija, la barra
  * con el estado y las acciones (Vista previa, Copiar, Retirar, Publicar),
- * cada una con su confirmación. Debajo, dos pasos:
+ * cada una con su confirmación. Debajo, tres pasos:
  *  1. Escribe el informe.
- *  2. Marca las secciones de números que se agregan.
+ *  2. Tareas para la tienda (checklist que la tienda marca; avisa en la campana).
+ *  3. Marca las secciones de números que se agregan.
  * Xoco IA va aparte (columna lateral en laptop y monitor; la arma WeeklyBoardView).
  * Se monta de nuevo (key) al cambiar de tienda, de semana o al recargar.
  */
@@ -130,10 +137,14 @@ export const BoardEditorSection = forwardRef<ReportEditorHandle, BoardEditorSect
 ) {
   // `?? todas`: por si la API todavía no manda las secciones.
   const initialSections = board.sections ?? ALL_REPORT_SECTIONS;
-  const autosave = useBoardAutosave({ posConfigId: board.posConfigId, weekEnd: board.weekEnd, version: board.version, content: board.content, sections: initialSections });
+  const initialChecklist = board.checklist ?? [];
+  const autosave = useBoardAutosave({ posConfigId: board.posConfigId, weekEnd: board.weekEnd, version: board.version, content: board.content, sections: initialSections, checklist: initialChecklist });
   const publish = usePublishWeeklyReport();
   const unpublish = useUnpublishWeeklyReport();
   const [sections, setSections] = useState<WeeklyReportSection[]>(initialSections);
+  // El checklist lo maneja ChecklistEditor; aquí solo la última versión, para la vista previa y la confirmación.
+  const checklistRef = useRef<ChecklistItem[]>(initialChecklist);
+  const [tasks, setTasks] = useState(() => previewChecklist(initialChecklist));
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [preview, setPreview] = useState<ReportDocument | null>(null);
@@ -150,6 +161,21 @@ export const BoardEditorSection = forwardRef<ReportEditorHandle, BoardEditorSect
   const replacedStores = stores.filter((store) => store.status !== "SIN_EMPEZAR");
   const hiddenStores = stores.filter((store) => hiddenIds?.has(store.posConfigId));
 
+  // Desde la campana ("…cumplió: tarea") se llega con #checklist: se baja a las tareas y se resaltan.
+  const [highlightChecklist, setHighlightChecklist] = useState(false);
+  useEffect(() => {
+    if (window.location.hash !== "#checklist") return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("checklist")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setHighlightChecklist(true);
+    });
+    const timer = window.setTimeout(() => setHighlightChecklist(false), 2600);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   function editorHandle(): ReportEditorHandle | null {
     return editorRef && "current" in editorRef ? editorRef.current : null;
   }
@@ -159,17 +185,26 @@ export const BoardEditorSection = forwardRef<ReportEditorHandle, BoardEditorSect
     autosave.schedule({ sections: next });
   }
 
+  function changeChecklist(next: ChecklistItem[]) {
+    checklistRef.current = next;
+    autosave.schedule({ checklist: next });
+  }
+
   function openConfirm(kind: ConfirmKind) {
     setActionError(null);
     publish.reset();
     unpublish.reset();
-    if (kind === "publish") setPublishText(editorHandle()?.getText() ?? "");
+    if (kind === "publish") {
+      setPublishText(editorHandle()?.getText() ?? "");
+      setTasks(previewChecklist(checklistRef.current));
+    }
     // Desde la vista previa: se cierra y queda solo la confirmación.
     setPreview(null);
     setConfirm(kind);
   }
 
   function openPreview() {
+    setTasks(previewChecklist(checklistRef.current));
     setPreview(editorHandle()?.getContent() ?? board.content);
   }
 
@@ -352,6 +387,22 @@ export const BoardEditorSection = forwardRef<ReportEditorHandle, BoardEditorSect
 
             <StepSection
               step={2}
+              id="checklist"
+              icon={ListChecks}
+              title="Tareas para la tienda"
+              description={
+                forAll
+                  ? "Checklist que cada tienda verá en su informe y marcará al cumplir. El avance se ve en la Pizarra de cada tienda."
+                  : "Checklist que la tienda verá en su informe. Al marcar una tarea, te llega el aviso a la campana."
+              }
+              tourId="weekly-checklist"
+              highlight={highlightChecklist}
+            >
+              <ChecklistEditor initialValue={initialChecklist} onChange={changeChecklist} checks={board.checklistChecks} published={Boolean(board.publishedAt)} forAll={forAll} />
+            </StepSection>
+
+            <StepSection
+              step={3}
               icon={BarChart3}
               title="Información de la semana"
               description="Los números de la tienda por sección. Marca con «Agregar al informe» las que verá la tienda; enrolla las que no necesites ver."
@@ -381,6 +432,7 @@ export const BoardEditorSection = forwardRef<ReportEditorHandle, BoardEditorSect
         kpis={kpis}
         sections={sections}
         content={preview ?? board.content}
+        checklist={tasks}
         visibleToStore={forAll ? undefined : visibleToStore}
         onPublish={canPublish ? () => openConfirm("publish") : undefined}
         publishLabel={publishLabel}
@@ -414,6 +466,10 @@ export const BoardEditorSection = forwardRef<ReportEditorHandle, BoardEditorSect
                 ? `${chosenSections.length} ${chosenSections.length === 1 ? "sección" : "secciones"} de números: ${chosenSections.map((section) => section.title).join(", ")}.`
                 : "Sin secciones de números."}
             </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <ListChecks className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span>{tasks.length > 0 ? `${tasks.length} ${tasks.length === 1 ? "tarea" : "tareas"} para la tienda: ${tasks.map((task) => task.title).join(", ")}.` : "Sin tareas para la tienda."}</span>
           </li>
           <li className="flex items-start gap-2 text-muted-foreground">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

@@ -21,6 +21,8 @@ interface StoreReportViewProps {
   contentKey: string;
   /** Botones a la derecha del encabezado (ej. Copiar). */
   actions?: ReactNode;
+  /** Tareas de la semana (checklist), entre el mensaje y los números. */
+  checklist?: ReactNode;
 }
 
 function hasText(content: ReportDocument): boolean {
@@ -29,11 +31,11 @@ function hasText(content: ReportDocument): boolean {
 
 /**
  * El informe tal como lo ve la tienda: encabezado de la semana, el mensaje
- * (primero, en su tarjeta) y los números de las secciones marcadas. Lo usan la vista del
+ * (primero, en su tarjeta), las tareas de la semana y los números de las secciones marcadas. Lo usan la vista del
  * Vendedor y la vista previa de la Pizarra, así lo que se previsualiza es
  * exactamente lo que se publica.
  */
-export function StoreReportView({ storeName, weekEnd, subtitle, kpis, kpisCaption, sections, content, contentKey, actions }: StoreReportViewProps) {
+export function StoreReportView({ storeName, weekEnd, subtitle, kpis, kpisCaption, sections, content, contentKey, actions, checklist }: StoreReportViewProps) {
   const showNumbers = sections.length > 0 && kpis;
   const showMessage = hasText(content);
 
@@ -60,6 +62,8 @@ export function StoreReportView({ storeName, weekEnd, subtitle, kpis, kpisCaptio
         </section>
       )}
 
+      {checklist}
+
       {showNumbers && (
         <Panel title="Así le fue a tu tienda" description="Contra la semana pasada." icon={BarChart3}>
           <WeeklyKpis kpis={kpis} sections={sections} caption={kpisCaption} />
@@ -67,7 +71,7 @@ export function StoreReportView({ storeName, weekEnd, subtitle, kpis, kpisCaptio
       )}
 
 
-      {!showNumbers && !showMessage && <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Este informe todavía no tiene texto ni números.</p>}
+      {!showNumbers && !showMessage && !checklist && <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Este informe todavía no tiene texto ni números.</p>}
     </div>
   );
 }

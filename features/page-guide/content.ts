@@ -503,6 +503,7 @@ export const REPORT_GUIDES: Record<ReportPageKey, ReportGuide> = {
         "Escribir el informe: títulos, listas, pendientes, resaltados y enlaces. Se guarda solo.",
         "Traer respuestas, gráficas y tablas de Xoco IA al informe (solo Super admin).",
         "Publicar el informe a la tienda, publicar cambios o retirarlo.",
+        "Dejarle a la tienda un checklist de tareas y ver cuáles ya cumplió (te avisa la campana).",
         "Copiar el informe para pegarlo en un correo o mensaje.",
       ],
       cannot: ["Que la tienda vea el borrador: solo ve lo publicado.", "Ver el informe de una tienda en el panel de otra: cada tienda solo ve el suyo."],
@@ -513,6 +514,7 @@ export const REPORT_GUIDES: Record<ReportPageKey, ReportGuide> = {
         { target: '[data-tour="weekly-stores"]', title: "Tiendas", description: "Toca una tienda para armar su informe. Cada una dice si está sin empezar, en borrador o publicada, y arriba ves cuántas te faltan.", side: "bottom" },
         { target: '[data-tour="weekly-kpis"]', title: "Así le fue a la tienda", description: "Venta, clientes y ticket contra la semana pasada y lo más importante en frases cortas. Abre el detalle para ver metas, pagos y productos.", side: "bottom" },
         { target: '[data-tour="weekly-editor"]', title: "El informe", description: "Escribe aquí logros, estrategias y pendientes. Se guarda solo; cuando esté listo, pulsa Publicar.", side: "top" },
+        { target: '[data-tour="weekly-checklist"]', title: "Tareas para la tienda", description: "Agrega lo que la tienda debe hacer, con su detalle. La tienda las marca en su informe y te llega el aviso a la campana.", side: "top" },
         { target: '[data-tour="weekly-ai"]', title: "Xoco IA", description: "Pregúntale por la tienda y la semana. Con «Agregar al informe» llevas el texto, la gráfica o la tabla al informe.", side: "left" },
       ],
     },
@@ -528,7 +530,7 @@ export const REPORT_GUIDES: Record<ReportPageKey, ReportGuide> = {
       vendedor: "El informe que Admin y Finanzas publican para tu tienda cada semana: lo que se logró, las estrategias y los números de la semana.",
     },
     permissions: {
-      can: ["Ver los informes publicados para tu tienda.", "Ver los números de cada semana tal como estaban al publicarse.", "Copiar el informe."],
+      can: ["Ver los informes publicados para tu tienda.", "Ver los números de cada semana tal como estaban al publicarse.", "Marcar las tareas de la semana cuando las cumplas: Admin y Finanzas reciben el aviso.", "Copiar el informe."],
       cannot: ["Ver informes de otras tiendas.", "Cambiar el informe: lo escriben Admin y Finanzas."],
     },
     steps: {
