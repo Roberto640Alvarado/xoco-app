@@ -38,6 +38,9 @@ import { InsightList } from "@/design-system/components/insight-list";
 import { CheckAll, CheckSection } from "@/design-system/components/check-card";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { InfoHint } from "@/features/inventory-guide/components/info-hint";
+import { ChecklistBlockCard } from "@/features/store-checklists/components/checklist-block-card";
+import { SortableHandle, SortableList } from "@/design-system/components/sortable-list";
+import type { ChecklistDayBlock, ChecklistStatus } from "@/features/store-checklists/types/store-checklists.types";
 
 // Catálogo vivo del sistema de diseño del panel (ver design-system/README.md).
 // Todo componente o patrón visual nuevo se agrega acá con un ejemplo. Los
@@ -760,6 +763,63 @@ function ReportVisualsSection() {
   );
 }
 
+const CHECKLIST_SPECIMEN: ChecklistDayBlock = {
+  key: "muestra",
+  label: "Mediodía",
+  startTime: "12:00",
+  endTime: "14:00",
+  phase: "en-curso",
+  minutes: 0,
+  done: 1,
+  no: 1,
+  total: 3,
+  items: [
+    { id: "1", title: "Verificar tiempos de servicio", minutes: null, mark: { status: "HECHO", note: null, byEmail: "centrika@xoco.com", byName: "Natalia", at: "2026-12-14T18:05:00Z" } },
+    { id: "2", title: "Verificar la calidad de la bebida", minutes: null, mark: { status: "NO", note: "La leche llegó cortada; se pidió otra a Planta.", byEmail: "centrika@xoco.com", byName: "Natalia", at: "2026-12-14T18:10:00Z" } },
+    { id: "3", title: "Caminata en 8", minutes: 10, mark: null },
+  ],
+};
+
+const SORTABLE_SPECIMEN = [
+  { id: "a", title: "Abrir puertas y encender luces" },
+  { id: "b", title: "Limpiar vitrinas" },
+  { id: "c", title: "Registrar la temperatura del refrigerador" },
+];
+
+function ChecklistsSection() {
+  const [block, setBlock] = useState(CHECKLIST_SPECIMEN);
+  const [order, setOrder] = useState(SORTABLE_SPECIMEN);
+  function mark(_blockKey: string, itemId: string, status: ChecklistStatus | null, note?: string) {
+    setBlock((current) => {
+      const items = current.items.map((item) =>
+        item.id === itemId ? { ...item, mark: status ? { status, note: status === "NO" ? (note ?? null) : null, byEmail: "centrika@xoco.com", byName: "Natalia", at: new Date().toISOString() } : null } : item,
+      );
+      return { ...current, items, done: items.filter((item) => item.mark?.status === "HECHO").length, no: items.filter((item) => item.mark?.status === "NO").length };
+    });
+  }
+  return (
+    <Section id="listas-de-chequeo" title="Listas de chequeo" description="Bloque de actividades que la tienda marca como Hecho o No (con nota). Prueba los botones.">
+      <ChecklistBlockCard block={block} onMark={mark} />
+      <Specimen label="SortableList: arrastra desde ⋮⋮ (o Espacio + flechas)">
+        <SortableList
+          className="w-full max-w-md"
+          items={order}
+          getId={(item) => item.id}
+          getLabel={(item) => item.title}
+          onReorder={setOrder}
+          renderItem={(item, index, { handleProps, isDragging }) => (
+            <div className={`flex items-center gap-2 rounded-xl border bg-card p-1.5 pr-3 text-sm ${isDragging ? "border-primary/40 shadow-lg" : "border-border"}`}>
+              <SortableHandle {...handleProps} label={`Mover: ${item.title}`} />
+              <span className="text-xs font-semibold text-muted-foreground">{index + 1}</span>
+              {item.title}
+            </div>
+          )}
+        />
+      </Specimen>
+    </Section>
+  );
+}
+
 export function DesignSystemShowcase() {
   return (
     <div className="flex flex-col gap-4">
@@ -771,6 +831,7 @@ export function DesignSystemShowcase() {
       <CardsSection />
       <TablesSection />
       <ReportVisualsSection />
+      <ChecklistsSection />
     </div>
   );
 }

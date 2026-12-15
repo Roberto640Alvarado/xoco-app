@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, ClipboardPen, Coins, Inbox, House, KeyRound, MessageCircle, Plug, Building2, ChefHat, CalendarCheck2, CalendarClock, ClipboardList, DollarSign, GitCompareArrows, LayoutDashboard, ListOrdered, Package, PackageMinus, PackagePlus, Receipt, ReceiptText, Search, Settings, Store, Tags, TrendingUp, Users, Wallet, Warehouse } from "lucide-react";
+import { BookOpenCheck, ClipboardCheck, ClipboardPen, ConciergeBell, UserCog, Coins, Inbox, House, KeyRound, MessageCircle, Plug, Building2, ChefHat, CalendarCheck2, CalendarClock, ClipboardList, DollarSign, GitCompareArrows, LayoutDashboard, ListOrdered, Package, PackageMinus, PackagePlus, Receipt, ReceiptText, Search, Settings, Store, Tags, TrendingUp, Users, Wallet, Warehouse } from "lucide-react";
 import { useMemo } from "react";
 import { DashboardShell, type DashboardNavItem } from "@/components/layout/dashboard-shell";
 import { XocoNavIcon } from "@/features/ai-xoco/components/xoco-nav-icon";
@@ -83,6 +83,18 @@ const NAV_ITEMS: DashboardNavItem[] = [
   // tienda lo recibe, ya publicado, en "Informe semanal".
   { label: "Pizarra semanal", href: "/dashboard/pizarra-semanal", icon: ClipboardPen, group: "", roles: ["SUPER_ADMIN", "FINANZAS"], moduleKey: "dashboard.pizarra-semanal" },
   { label: "Informe semanal", href: WEEKLY_REPORT_HREF, icon: Inbox, group: "", roles: ["VENDEDOR"], moduleKey: "dashboard.informe-semanal" },
+
+  // Listas de chequeo diarias, una opción por nivel de la tienda: la tienda
+  // marca la suya; Admin y Finanzas ven el cumplimiento y editan la plantilla.
+  {
+    label: "Listas de chequeo",
+    icon: ClipboardCheck,
+    group: "",
+    children: [
+      { label: "Servicio", href: "/dashboard/listas-chequeo/servicio", icon: ConciergeBell, roles: ["SUPER_ADMIN", "FINANZAS", "VENDEDOR"], moduleKey: "dashboard.listas-chequeo" },
+      { label: "Administrador", href: "/dashboard/listas-chequeo/administrador", icon: UserCog, roles: ["SUPER_ADMIN", "FINANZAS", "VENDEDOR"], moduleKey: "dashboard.listas-chequeo" },
+    ],
+  },
 
   // Submenú Inventario (ver plan-history): pantallas separadas.
   // - Conteo: existencia por producto. Admin/Finanzas la capturan (conteo

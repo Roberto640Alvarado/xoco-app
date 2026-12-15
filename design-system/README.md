@@ -6,7 +6,7 @@ Aquí vive todo lo visual del panel: qué componentes existen, cuándo usar cada
 
 ## Dónde vive cada cosa
 
-- `design-system/components/`: los componentes propios del panel (SectionCard, Panel, ChocolateBarLoader, TourGuideCard, NoticeCard, InfoBadge, ChangeIndicator, ComparisonStat, SegmentedControl, DateTimePicker, QuantityStepper, ProgressSteps, HelpSteps, PreviewSheet, DeliveryTruck, SuccessCelebration, ValueBox, DataTable, AiChartView, AiTableView, GoalProgress, TrendStat, DayComparisonChart, DayComparisonList, SplitBar, RankedBarList, InsightList, CheckSection, CopyButton). Se importan con `@/design-system/components/<nombre>`.
+- `design-system/components/`: los componentes propios del panel (SectionCard, Panel, ChocolateBarLoader, TourGuideCard, NoticeCard, InfoBadge, ChangeIndicator, ComparisonStat, SegmentedControl, DateTimePicker, QuantityStepper, ProgressSteps, HelpSteps, PreviewSheet, DeliveryTruck, SuccessCelebration, ValueBox, DataTable, AiChartView, AiTableView, GoalProgress, TrendStat, DayComparisonChart, DayComparisonList, SplitBar, RankedBarList, InsightList, CheckSection, CopyButton, SortableList). Se importan con `@/design-system/components/<nombre>`.
 - `components/ui/`: los componentes base de shadcn/ui (Button, Input, Select, Dialog...), instalados con la CLI.
 - `design-system/showcase.tsx`: catálogo en vivo de todo lo anterior.
 
@@ -51,6 +51,7 @@ Para personas que casi no usan computadora: una sola cosa por paso, botones gran
 - `ChangeIndicator` (`design-system/components/change-indicator.tsx`): pastilla de cambio A vs. B con flecha y % con signo. Sube en `success`, baja en `danger`, sin cambio en `neutral`; "Nuevo" cuando B es 0. La flecha y el signo repiten el sentido para no depender del color.
 - `ComparisonStat` (`design-system/components/comparison-stat.tsx`): tarjeta de número de un período contra otro: cada valor con el nombre de su período y el punto de color de la gráfica (azul = A, gris = B); el principal en grande con su `ChangeIndicator` y el comparado debajo. Misma forma que `StatTile`. La usa Productos → Comparación.
 - `DateTimePicker` (`design-system/components/date-time-picker.tsx`): fecha y hora con el mismo `Calendar` de `DateRangeFilter` (nunca el `datetime-local` nativo): botón `outline` con la fecha, calendario de un día, hora y minutos con `Select` y "Aplicar"; `min`/`max` limitan el rango. Lo usa la fecha del Conteo.
+- `SortableList` + `SortableHandle` (`design-system/components/sortable-list.tsx`): lista que se reordena **arrastrando** desde la manija ⋮⋮ (con @dnd-kit, el patrón "sortable" que se usa con shadcn/ui). Funciona con mouse, touch (mantener presionado) y teclado (Espacio, flechas, Espacio), y anuncia los movimientos en español. Úsala en vez de botones ↑ ↓. Cada fila pinta su manija con los `handleProps` que recibe. La usa la plantilla de las Listas de chequeo.
 - `SegmentedControl` (`design-system/components/segmented-control.tsx`): 2-3 opciones excluyentes en una pastilla (ej. Unidades / Ingresos, Por dinero / Por unidad). Cada opción acepta un `icon` opcional antes del texto (ej. el logo de Claude u OpenAI). Para más opciones, un `Select`.
 
 ## Cards
@@ -102,6 +103,13 @@ El informe se escribe con Tiptap (`features/weekly-reports`): barra de formato (
 ## Recibo de orden
 
 El detalle de una orden (Tickets → Órdenes) se dibuja como el recibo de la caja: fondo `muted`, borde troquelado arriba y abajo, líneas separadas con guiones, montos con puntos guía y cifras tabulares. Es el único lugar del panel con ese tratamiento; no se reutiliza para otras cards.
+
+## Listas de chequeo (`features/store-checklists/components/`)
+
+- `ChecklistBlockCard`: un bloque de la lista (Apertura, Cierre o un horario del administrador) con su horario, estado ("Ahora", "Próximo", "Completo"), barra de avance (verde = hecho, rojo = no) y sus actividades.
+- `ChecklistItemRow`: una actividad con botones grandes **Hecho** (`outline` verde) y **No** (`outline`); "No" abre una nota obligatoria antes de guardarse. Marcada, muestra quién y a qué hora, y "Cambiar" la desmarca. Sin `onMark` es de solo lectura.
+- `ChecklistDayDialog`: detalle de un día de una tienda en un modal grande (pantalla completa en celular): resumen en 4 tarjetas (hechas, en «No», sin revisar, avance), índice de bloques que lleva a cada uno, "Lo que no se pudo" con sus notas y los bloques en solo lectura.
+- `LevelProgress`: "18 de 27 revisadas" con su barra (verde hecho, rojo no), en el encabezado de cada lista. `ComplianceGrid`: tiendas × días de una lista, una casilla por día con su color (completa, a medias, con "No", sin llenar).
 
 ## Otros
 

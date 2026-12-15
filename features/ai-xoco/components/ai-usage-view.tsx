@@ -2,12 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Clock, Coins, Database, Hash, MessageSquareText, Receipt, Users, type LucideIcon } from "lucide-react";
+import { Clock, Coins, Database, Hash, History, KeyRound, MessageSquareText, Receipt, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/design-system/components/section-card";
-import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { InfoBadge } from "@/design-system/components/info-badge";
 import { TablePagination } from "@/design-system/components/table-pagination";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChartSkeleton } from "@/components/ui/chart-skeleton";
@@ -15,12 +14,13 @@ import { TableSkeletonRows } from "@/components/ui/table-skeleton";
 import { formatDateTime, formatInteger, formatShortDate } from "@/lib/format";
 import type { ApiError } from "@/lib/api/client";
 import { useAiUsage } from "../hooks/use-ai-admin";
-import type { AiUsageItem } from "../types/ai-admin.types";
+import type { AiUsageItem, AiUsageScope } from "../types/ai-admin.types";
+import { AiKeyHistory } from "./ai-key-history";
+import { AiUsageFiltersDialog, ALL_USERS, DEFAULT_USAGE_FILTERS, PRESET_LABEL, SCOPE_LABEL, type UsageFilterValues } from "./ai-usage-filters-dialog";
 import type { AiProviderKey } from "../types/ai-chat.types";
 import { ProviderIcon } from "./provider-icon";
 
-type Preset = "hoy" | "7d" | "mes" | "mes-pasado";
-const ALL_USERS = "todos";
+type Preset = UsageFilterValues["preset"];
 
 const STORE_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/El_Salvador" });
 const compact = new Intl.NumberFormat("es-SV", { notation: "compact", maximumFractionDigits: 1 });
@@ -121,9 +121,12 @@ function DayTooltip({ active, payload, label }: { active?: boolean; payload?: { 
 // por día, por IA y por usuario, y el registro de consultas (sin el texto de
 // lo que preguntó cada quien).
 export function AiUsageView() {
-  const [preset, setPreset] = useState<Preset>("mes");
-  const [provider, setProvider] = useState<"todas" | AiProviderKey>("todas");
-  const [userId, setUserId] = useState<string>(ALL_USERS);
+  // Período, IA, llaves ("actual": desde el último cambio de llave con reinicio; "todo": historial completo) y usuario.
+  const [filtersState, setFiltersState] = useState<UsageFilterValues>(DEFAULT_USAGE_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const { preset, provider, userId, scope } = filtersState;
+  const setUserId = (next: string) => setFiltersState((current) => ({ ...current, userId: next }));
+  const setScope = (next: AiUsageScope) => setFiltersState((current) => ({ ...current, scope: next }));
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
 
@@ -132,10 +135,11 @@ export function AiUsageView() {
       ...rangeFor(preset),
       provider: provider === "todas" ? undefined : provider,
       userId: userId === ALL_USERS ? undefined : userId,
+      alcance: scope,
       page: page + 1,
       limit: pageSize,
     }),
-    [preset, provider, userId, page, pageSize],
+    [preset, provider, userId, scope, page, pageSize],
   );
   const { data, isLoading, isError, error } = useAiUsage(filters);
   const totals = data?.totals;
@@ -147,6 +151,16 @@ export function AiUsageView() {
     return user ? user.userName ?? user.userEmail : "Usuario";
   };
 
+  const activeChips = [
+    { key: "periodo", label: PRESET_LABEL[preset], icon: <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" /> },
+    ...(provider !== "todas"
+      ? [{ key: "ia", label: PROVIDER[provider].label, icon: <span style={{ color: PROVIDER[provider].color }}><ProviderIcon provider={provider} className="size-3.5" /></span> }]
+      : []),
+    { key: "llaves", label: SCOPE_LABEL[scope], icon: scope === "todo" ? <History className="size-3.5 text-muted-foreground" aria-hidden="true" /> : <KeyRound className="size-3.5 text-muted-foreground" aria-hidden="true" /> },
+    ...(userId !== ALL_USERS ? [{ key: "usuario", label: userLabel(userId), icon: <Users className="size-3.5 text-muted-foreground" aria-hidden="true" /> }] : []),
+  ];
+  const changedCount = (Object.keys(DEFAULT_USAGE_FILTERS) as (keyof UsageFilterValues)[]).filter((key) => filtersState[key] !== DEFAULT_USAGE_FILTERS[key]).length;
+
   function resetPage<T>(setter: (value: T) => void) {
     return (value: T) => {
       setter(value);
@@ -157,43 +171,40 @@ export function AiUsageView() {
   return (
     <div className="flex flex-col gap-4">
       <SectionCard icon={Coins} title="Gasto de IA" description="Cuánto se ha gastado en Xoco IA: por día, por IA y por usuario.">
-        <div className="flex flex-wrap items-center gap-2">
-          <SegmentedControl
-            ariaLabel="Período"
-            value={preset}
-            onChange={resetPage(setPreset)}
-            options={[
-              { value: "hoy", label: "Hoy" },
-              { value: "7d", label: "7 días" },
-              { value: "mes", label: "Este mes" },
-              { value: "mes-pasado", label: "Mes pasado" },
-            ]}
-          />
-          <SegmentedControl
-            ariaLabel="Inteligencia artificial"
-            value={provider}
-            onChange={resetPage(setProvider)}
-            options={[
-              { value: "todas", label: "Todas" },
-              ...PROVIDERS.map((item) => ({ value: item.key, label: item.label, icon: <ProviderIcon provider={item.key} className="size-3.5" /> })),
-            ]}
-          />
-          <Select value={userId} onValueChange={(next) => resetPage(setUserId)(String(next ?? ALL_USERS))}>
-            <SelectTrigger className="h-8 w-full min-w-44 sm:w-auto" aria-label="Usuario">
-              <Users className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              <SelectValue>{(raw: string) => (!raw || raw === ALL_USERS ? "Todos los usuarios" : userLabel(raw))}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_USERS}>Todos los usuarios</SelectItem>
-              {users.map((user) => (
-                <SelectItem key={user.userId} value={user.userId}>
-                  {user.userName ?? user.userEmail}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <ul className="flex flex-wrap items-center gap-1.5" aria-label="Filtros aplicados">
+            {activeChips.map((chip) => (
+              <li key={chip.key}>
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(true)}
+                  className="flex h-8 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  {chip.icon}
+                  {chip.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Button type="button" variant="outline" size="sm" onClick={() => setFiltersOpen(true)} className="h-8 gap-1.5">
+            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+            Filtros
+            {changedCount > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">{changedCount}</span>}
+          </Button>
         </div>
       </SectionCard>
+
+      <AiUsageFiltersDialog
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        value={filtersState}
+        onApply={(next) => {
+          setFiltersState(next);
+          setPage(0);
+        }}
+        users={users}
+        providers={PROVIDERS}
+      />
 
       {isError && (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -272,7 +283,16 @@ export function AiUsageView() {
                 </span>
                 {reset && (
                   <span className="text-xs text-muted-foreground" title={`Reiniciado por ${reset.resetByEmail}`}>
-                    Contador reiniciado el {formatDateTime(reset.resetAt)}
+                    {scope === "actual" ? (
+                      <>
+                        Contando desde el cambio de llave del {formatDateTime(reset.resetAt)} ·{" "}
+                        <button type="button" onClick={() => resetPage(setScope)("todo")} className="font-medium text-foreground underline-offset-2 hover:underline">
+                          Ver todo el historial
+                        </button>
+                      </>
+                    ) : (
+                      "Incluye lo gastado con llaves anteriores."
+                    )}
                   </span>
                 )}
               </div>
@@ -280,6 +300,8 @@ export function AiUsageView() {
           })}
         </section>
       </div>
+
+      <AiKeyHistory periods={data?.keyPeriods} loading={isLoading} providers={provider === "todas" ? PROVIDERS : PROVIDERS.filter((item) => item.key === provider)} formatUsd={formatUsd} />
 
       {/* Por usuario */}
       <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
@@ -305,7 +327,7 @@ export function AiUsageView() {
                     type="button"
                     onClick={() => resetPage(setUserId)(selected ? ALL_USERS : user.userId)}
                     aria-pressed={selected}
-                    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${selected ? "border-foreground/30 bg-muted" : "border-border hover:bg-muted/50"}`}
+                    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${selected ? "border-foreground/30 bg-muted" : "border-border hover:bg-muted/50"} ${user.queries === 0 && !selected ? "opacity-60" : ""}`}
                   >
                     <UserAvatar name={user.userName} email={user.userEmail} size="sm" />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -316,7 +338,7 @@ export function AiUsageView() {
                       <span className="h-1 overflow-hidden rounded-full bg-muted">
                         <span className="block h-full rounded-full bg-foreground/60" style={{ width: `${maxUserCost ? (user.costUsd / maxUserCost) * 100 : 0}%` }} />
                       </span>
-                      <span className="text-xs text-muted-foreground">{formatInteger(user.queries)} consultas</span>
+                      <span className="text-xs text-muted-foreground">{user.queries === 0 ? "Sin consultas en el período" : `${formatInteger(user.queries)} consultas`}</span>
                     </span>
                   </button>
                 </li>

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BellRing, CheckCircle2, CircleDashed, ListPlus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/format";
@@ -39,6 +40,8 @@ export function ChecklistEditor({ initialValue, onChange, checks = [], published
   const [value, setValue] = useState<ChecklistItem[]>(initialValue);
   // Siempre la última versión: cada tecla parte de aquí y no de un render anterior.
   const latest = useRef<ChecklistItem[]>(initialValue);
+  // Tarea que se va a quitar (se confirma antes).
+  const [toRemove, setToRemove] = useState<{ item: ChecklistItem; index: number; done: boolean } | null>(null);
 
   function change(update: (current: ChecklistItem[]) => ChecklistItem[]) {
     const next = update(latest.current);
@@ -152,7 +155,7 @@ export function ChecklistEditor({ initialValue, onChange, checks = [], published
                         </p>
                       )}
                     </div>
-                    <Button type="button" variant="ghost" size="icon-sm" onClick={() => change((current) => current.filter((other) => other.id !== item.id))} aria-label={`Quitar la tarea ${index + 1}`} className="text-muted-foreground hover:text-destructive">
+                    <Button type="button" variant="ghost" size="icon-sm" onClick={() => setToRemove({ item, index, done: Boolean(check) })} aria-label={`Quitar la tarea ${index + 1}`} className="text-muted-foreground hover:text-destructive">
                       <Trash2 className="size-4" aria-hidden="true" />
                     </Button>
                   </div>
@@ -175,6 +178,25 @@ export function ChecklistEditor({ initialValue, onChange, checks = [], published
           {full ? `Máximo ${CHECKLIST_MAX_ITEMS} tareas por semana.` : "Cuando la tienda marque una, te llega a la campana con el detalle."}
         </p>
       </div>
+
+      <ConfirmDialog
+        open={toRemove !== null}
+        onOpenChange={(open) => !open && setToRemove(null)}
+        title="¿Quitar esta tarea?"
+        description={
+          toRemove
+            ? `"${toRemove.item.title.trim() || `Tarea ${toRemove.index + 1}`}" sale del checklist.${toRemove.done ? " La tienda ya la había marcado como cumplida." : ""}${published ? " La tienda deja de verla cuando publiques los cambios." : ""}`
+            : ""
+        }
+        confirmLabel="Quitar tarea"
+        variant="destructive"
+        onConfirm={() => {
+          if (!toRemove) return;
+          const id = toRemove.item.id;
+          change((current) => current.filter((other) => other.id !== id));
+          setToRemove(null);
+        }}
+      />
     </div>
   );
 }

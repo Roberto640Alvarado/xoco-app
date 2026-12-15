@@ -23,6 +23,7 @@ const VENDEDOR_PREFIX_PATHS = [
   "/dashboard/ordenes",
   "/dashboard/inventario",
   "/dashboard/informe-semanal",
+  "/dashboard/listas-chequeo",
 ];
 
 // PLANTA (despacho) ve Inventario → Solicitudes (su inicio) y el Conteo de

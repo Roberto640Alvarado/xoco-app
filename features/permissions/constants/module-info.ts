@@ -192,4 +192,19 @@ export const MODULE_INFO: Record<ModuleKey, ModuleInfo> = {
     preview: "kpis",
     vendedorNote: "El Vendedor solo ve los informes de su propia tienda.",
   },
+  "dashboard.listas-chequeo": {
+    href: "/dashboard/listas-chequeo/servicio",
+    group: "Listas de chequeo",
+    includes: ["Servicio", "Administrador"],
+    summary: "Las listas de chequeo diarias de cada tienda, de Servicio y de Administrador.",
+    contents: [
+      "La tienda marca cada actividad del día como Hecho o No (con una nota).",
+      "Aviso en la campana cuando se acerca un bloque con horario.",
+      "Cumplimiento de la semana por tienda y el detalle de cada día.",
+      "Plantillas de las listas para agregar, cambiar u ordenar actividades.",
+    ],
+    preview: "table",
+    note: "Admin y Finanzas ven el cumplimiento y editan las plantillas; solo la tienda marca.",
+    vendedorNote: "El Vendedor solo ve y marca la lista de hoy de su propia tienda.",
+  },
 };

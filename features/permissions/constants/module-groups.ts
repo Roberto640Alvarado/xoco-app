@@ -2,6 +2,7 @@ import {
   Building2,
   CalendarCheck2,
   CalendarClock,
+  ClipboardCheck,
   ClipboardPen,
   DollarSign,
   GitCompareArrows,
@@ -50,6 +51,7 @@ export const MODULE_ICON: Record<ModuleKey, LucideIcon> = {
   "dashboard.inventario-solicitudes": PackagePlus,
   "dashboard.pizarra-semanal": ClipboardPen,
   "dashboard.informe-semanal": Inbox,
+  "dashboard.listas-chequeo": ClipboardCheck,
 };
 
 export interface ModuleGroup {
@@ -83,5 +85,6 @@ export const MODULE_GROUPS: ModuleGroup[] = [
     moduleKeys: ["dashboard.inventario", "dashboard.inventario-solicitudes", "dashboard.inventario-movimientos"],
   },
   { label: "Informe semanal", moduleKeys: ["dashboard.pizarra-semanal", "dashboard.informe-semanal"] },
+  { label: "Listas de chequeo", moduleKeys: ["dashboard.listas-chequeo"] },
   { label: "Otros", moduleKeys: ["dashboard.cierre-mes"] },
 ];
