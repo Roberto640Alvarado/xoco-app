@@ -6,6 +6,7 @@ import { Settings2 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
+import { money, pctOf } from "@/lib/export-helpers";
 import { currentMonthRef, monthLabel as formatMonthLabel, monthName, nextMonthOf, previousMonthOf, isSameMonth } from "@/lib/month";
 import { useSalesGoalsSummary } from "../hooks/use-sales-goals-summary";
 import { SalesGoalPercentModal } from "./sales-goal-percent-modal";
@@ -68,17 +69,17 @@ export function MonthlySalesTable() {
               rows: [
                 ...items.map((item) => ({
                   Tienda: item.storeName,
-                  [monthColumnLabel]: item.actualRevenue,
-                  Meta: item.targetRevenue,
-                  Alcance: item.reachPercent,
-                  "Valor pendiente": item.pendingValue,
+                  [`${monthColumnLabel} ($)`]: money(item.actualRevenue),
+                  "Meta ($)": money(item.targetRevenue),
+                  "Alcance %": pctOf(item.reachPercent),
+                  "Valor pendiente ($)": money(item.pendingValue),
                 })),
                 {
                   Tienda: "Total mensual",
-                  [monthColumnLabel]: totals.actualRevenue,
-                  Meta: totals.targetRevenue,
-                  Alcance: totals.reachPercent,
-                  "Valor pendiente": totals.pendingValue,
+                  [`${monthColumnLabel} ($)`]: money(totals.actualRevenue),
+                  "Meta ($)": money(totals.targetRevenue),
+                  "Alcance %": pctOf(totals.reachPercent),
+                  "Valor pendiente ($)": money(totals.pendingValue),
                 },
               ],
             },

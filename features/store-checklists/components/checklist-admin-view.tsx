@@ -4,12 +4,14 @@ import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } f
 import { AlertTriangle, CalendarCheck, ConciergeBell, UserCog } from "lucide-react";
 import { cn } from "cn";
 import { MonthNavigator } from "@/components/filters/month-navigator";
+import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NoticeCard } from "@/design-system/components/notice-card";
 import { SectionCard } from "@/design-system/components/section-card";
 import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { useChecklistWeek } from "../hooks/use-checklist-week";
 import { LEVEL_LABEL, shiftDate, weekdayParts } from "../lib/checklist-format";
+import { buildChecklistWeekSheets } from "../lib/checklist-export";
 import type { ChecklistLevel, ChecklistWeek } from "../types/store-checklists.types";
 import { ChecklistDayDialog } from "./checklist-day-dialog";
 import { ChecklistTemplatesEditor } from "./checklist-templates-editor";
@@ -55,6 +57,14 @@ export function ChecklistAdminView({ level }: { level: ChecklistLevel }) {
             { value: "plantilla", label: "Plantilla" },
           ]}
         />
+        {vista === "cumplimiento" && (
+          <ExportExcelButton
+            size="default"
+            filename={`lista-${level === "SERVICIO" ? "servicio" : "administrador"}-${data?.weekStart ?? "semana"}`}
+            disabled={!data || data.stores.length === 0}
+            sheets={() => (data ? buildChecklistWeekSheets(data, level) : [])}
+          />
+        )}
       </SectionCard>
 
       {vista === "plantilla" ? (

@@ -11,6 +11,7 @@ import { ComparisonStat } from "@/design-system/components/comparison-stat";
 import { NoticeCard } from "@/design-system/components/notice-card";
 import { SegmentedControl, type SegmentedOption } from "@/design-system/components/segmented-control";
 import { formatCurrency, formatInteger } from "@/lib/format";
+import { changePct, fileSlug, formatRange, round2, storeLabel } from "@/lib/export-helpers";
 import { useProductComparison } from "../hooks/use-product-comparison";
 import { useStores } from "../hooks/use-stores";
 import { useVendedorStoreFilter } from "../hooks/use-vendedor-store-filter";
@@ -127,31 +128,44 @@ export function ProductComparisonView() {
           lockedToSingleStore={isVendedor}
         />
         <ExportExcelButton
-          filename="comparacion-de-productos"
+          filename={`comparacion-de-productos-${fileSlug(storeLabel(posConfigId, stores))}`}
           disabled={isLoading || !data}
-          sheets={() => [
-            {
-              name: "Resumen",
-              rows: [
-                { Indicador: "Período", [labelA]: `${periods.a.dateFrom} a ${periods.a.dateTo}`, [labelB]: `${periods.b.dateFrom} a ${periods.b.dateTo}` },
-                { Indicador: "Unidades", [labelA]: totalsA?.quantity ?? 0, [labelB]: totalsB?.quantity ?? 0 },
-                { Indicador: "Ingresos", [labelA]: totalsA?.revenue ?? 0, [labelB]: totalsB?.revenue ?? 0 },
-                { Indicador: "Productos vendidos", [labelA]: totalsA?.productCount ?? 0, [labelB]: totalsB?.productCount ?? 0 },
-              ],
-            },
-            {
-              name: "Productos",
-              rows: exportItems.map((item) => ({
-                Producto: item.productName,
-                [`Unidades ${labelA}`]: item.periodA.quantity,
-                [`Unidades ${labelB}`]: item.periodB.quantity,
-                "Cambio unidades": item.periodA.quantity - item.periodB.quantity,
-                [`Ingresos ${labelA}`]: item.periodA.revenue,
-                [`Ingresos ${labelB}`]: item.periodB.revenue,
-                "Cambio ingresos": Math.round((item.periodA.revenue - item.periodB.revenue) * 100) / 100,
-              })),
-            },
-          ]}
+          sheets={() => {
+            const qA = totalsA?.quantity ?? 0;
+            const qB = totalsB?.quantity ?? 0;
+            const rA = totalsA?.revenue ?? 0;
+            const rB = totalsB?.revenue ?? 0;
+            const pA = totalsA?.productCount ?? 0;
+            const pB = totalsB?.productCount ?? 0;
+            return [
+              {
+                name: "Resumen",
+                rows: [
+                  { Indicador: "Tienda", [labelA]: storeLabel(posConfigId, stores), [labelB]: storeLabel(posConfigId, stores), Cambio: "", "Cambio %": "" },
+                  { Indicador: "Período", [labelA]: formatRange(periods.a.dateFrom, periods.a.dateTo), [labelB]: formatRange(periods.b.dateFrom, periods.b.dateTo), Cambio: "", "Cambio %": "" },
+                  { Indicador: "Unidades", [labelA]: qA, [labelB]: qB, Cambio: qA - qB, "Cambio %": changePct(qA, qB) },
+                  { Indicador: "Ingresos ($)", [labelA]: round2(rA), [labelB]: round2(rB), Cambio: round2(rA - rB), "Cambio %": changePct(rA, rB) },
+                  { Indicador: "Productos vendidos", [labelA]: pA, [labelB]: pB, Cambio: pA - pB, "Cambio %": changePct(pA, pB) },
+                ],
+              },
+              {
+                name: "Productos",
+                // Mismo orden y filtros que la tabla de la pantalla.
+                rows: exportItems.map((item, index) => ({
+                  "#": index + 1,
+                  Producto: item.productName,
+                  [`Unidades ${labelA}`]: item.periodA.quantity,
+                  [`Unidades ${labelB}`]: item.periodB.quantity,
+                  "Cambio unidades": item.periodA.quantity - item.periodB.quantity,
+                  "Cambio unidades %": changePct(item.periodA.quantity, item.periodB.quantity),
+                  [`Ingresos ${labelA} ($)`]: round2(item.periodA.revenue),
+                  [`Ingresos ${labelB} ($)`]: round2(item.periodB.revenue),
+                  "Cambio ingresos ($)": round2(item.periodA.revenue - item.periodB.revenue),
+                  "Cambio ingresos %": changePct(item.periodA.revenue, item.periodB.revenue),
+                })),
+              },
+            ];
+          }}
         />
       </ReportHeader>
 

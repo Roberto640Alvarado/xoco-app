@@ -73,8 +73,10 @@ interface DataTableProps<T> {
 }
 
 
-function normalize(value: string): string {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+function normalize(value: unknown): string {
+  // Tolera null/undefined/números que lleguen de la API aunque el tipo diga
+  // string: un dato faltante no debe tumbar el filtro de la tabla.
+  return String(value ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
 interface ColumnFilterProps {
@@ -200,7 +202,7 @@ export function DataTable<T>({
         result[column.id] = column.filterOptions;
         continue;
       }
-      const distinct = Array.from(new Set(rows.map((row) => column.accessor!(row)).filter((value) => value !== "")));
+      const distinct = Array.from(new Set(rows.map((row) => String(column.accessor!(row) ?? "")).filter((value) => value !== "")));
       result[column.id] = distinct.sort((a, b) => a.localeCompare(b)).map((value) => ({ value, label: value }));
     }
     return result;
@@ -214,7 +216,7 @@ export function DataTable<T>({
         const column = columns.find((c) => c.id === id);
         if (!column?.accessor) return true;
         const cellValue = column.accessor(row);
-        return column.filter === "select" ? cellValue === value : normalize(cellValue).includes(normalize(value));
+        return column.filter === "select" ? String(cellValue ?? "") === value : normalize(cellValue).includes(normalize(value));
       }),
     );
   }, [rows, filters, columns]);

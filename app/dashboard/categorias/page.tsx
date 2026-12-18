@@ -12,9 +12,14 @@ import { ProductRankingCard, RANKING_LIMIT_OPTIONS, type RankedProduct } from "@
 import { useProductRankingByCategory } from "@/features/sales/hooks/use-product-ranking-by-category";
 import { formatCurrency, formatInteger, formatKg, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
+import { useStores } from "@/features/sales/hooks/use-stores";
+import { fetchProductRankingByCategory } from "@/features/sales/api/sales.api";
+import { fileSlug, formatRange, infoRows, round2, round3, sharePct, storeLabel } from "@/lib/export-helpers";
 import type { CategoryProduct, CategoryProductMetric, SalesFilters } from "@/features/sales/types/sales.types";
 
 const DEFAULT_LIMIT = 10;
+// Para el Excel se piden todos los productos de cada categoría.
+const EXPORT_LIMIT = 1000;
 
 // "Por dinero" ordena y muestra ingresos ($, comparable entre un producto
 // por pieza y uno a granel); "Por unidad" ordena y muestra la cantidad en la
@@ -46,6 +51,7 @@ function toRanked(products: CategoryProduct[], metric: CategoryProductMetric): R
 // el orden y el Top, y una card por categoría (Gráfica / Tabla).
 export default function CategoriasPage() {
   const { defaultPosConfigId } = useVendedorStoreFilter();
+  const { data: stores } = useStores();
   const [filters, setFilters] = useState<SalesFilters>({
     dateFrom: isoDateDaysAgo(29),
     dateTo: todayIsoDate(),
@@ -69,20 +75,59 @@ export default function CategoriasPage() {
         onChange={setFilters}
         actions={
           <ExportExcelButton
-              filename="top-productos-por-categoria"
-              disabled={categories.isLoading || data.length === 0}
-              sheets={() =>
-                data.map((category) => ({
-                  name: category.categoryName,
-                  rows: category.products.map((product) => ({
-                    Producto: product.productName,
-                    Ingresos: product.revenue,
-                    Cantidad: product.quantity,
-                    Unidad: product.unit,
+            filename={`productos-por-categoria-${fileSlug(storeLabel(filters.posConfigId, stores))}`}
+            disabled={categories.isLoading || data.length === 0}
+            sheets={async () => {
+              // Todos los productos de cada categoría (no solo el Top de pantalla), por ingresos.
+              const all = await fetchProductRankingByCategory(filters, EXPORT_LIMIT, "desc", "revenue");
+              const totals = all.map((category) => ({
+                category,
+                revenue: category.products.reduce((sum, product) => sum + product.revenue, 0),
+              }));
+              const grandTotal = totals.reduce((sum, item) => sum + item.revenue, 0);
+              const productRow = (product: CategoryProduct, index: number, categoryRevenue: number) => ({
+                "#": index + 1,
+                Producto: product.productName,
+                "Ingresos ($)": round2(product.revenue),
+                Cantidad: product.unit === "kg" ? round3(product.quantity) : product.quantity,
+                Unidad: product.unit === "kg" ? "Kg" : "u",
+                "% de la categoría": sharePct(product.revenue, categoryRevenue),
+              });
+              return [
+                {
+                  name: "Resumen",
+                  rows: [
+                    ...infoRows([
+                      ["Reporte", "Productos por categoría (venta de caja)"],
+                      ["Período", formatRange(filters.dateFrom, filters.dateTo)],
+                      ["Tienda", storeLabel(filters.posConfigId, stores)],
+                      ["Ingresos totales ($)", round2(grandTotal)],
+                    ]),
+                  ],
+                },
+                {
+                  name: "Categorías",
+                  rows: totals.map(({ category, revenue }, index) => ({
+                    "#": index + 1,
+                    Categoría: category.categoryName,
+                    Productos: category.products.length,
+                    "Ingresos ($)": round2(revenue),
+                    "% del total": sharePct(revenue, grandTotal),
                   })),
-                }))
-              }
-            />
+                },
+                {
+                  name: "Todos los productos",
+                  rows: totals.flatMap(({ category, revenue }) =>
+                    category.products.map((product, index) => ({ Categoría: category.categoryName, ...productRow(product, index, revenue) })),
+                  ),
+                },
+                ...totals.map(({ category, revenue }) => ({
+                  name: category.categoryName,
+                  rows: category.products.map((product, index) => productRow(product, index, revenue)),
+                })),
+              ];
+            }}
+          />
         }
       />
 

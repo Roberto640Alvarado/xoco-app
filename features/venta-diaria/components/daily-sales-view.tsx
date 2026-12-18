@@ -5,6 +5,7 @@ import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { StoreSelect } from "@/components/filters/store-select";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
+import { round2 } from "@/lib/export-helpers";
 import { useStores } from "@/features/sales/hooks/use-stores";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
 import { useSalesGoalsSummary } from "@/features/sales-goals/hooks/use-sales-goals-summary";
@@ -113,15 +114,15 @@ export function DailySalesView() {
           sheets={() => [
             {
               name: sales.anchor.label,
-              rows: (sales.anchor.data ?? []).map((p) => ({ Fecha: p.date, Venta: p.totalRevenue })),
+              rows: (sales.anchor.data ?? []).map((p) => ({ Fecha: p.date, "Venta ($)": round2(p.totalRevenue) })),
             },
             {
               name: sales.prev1.label,
-              rows: (sales.prev1.data ?? []).map((p) => ({ Fecha: p.date, Venta: p.totalRevenue })),
+              rows: (sales.prev1.data ?? []).map((p) => ({ Fecha: p.date, "Venta ($)": round2(p.totalRevenue) })),
             },
             {
               name: sales.prev2.label,
-              rows: (sales.prev2.data ?? []).map((p) => ({ Fecha: p.date, Venta: p.totalRevenue })),
+              rows: (sales.prev2.data ?? []).map((p) => ({ Fecha: p.date, "Venta ($)": round2(p.totalRevenue) })),
             },
           ]}
         />

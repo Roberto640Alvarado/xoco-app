@@ -10,12 +10,15 @@ import { DailySalesTable } from "@/features/sales/components/daily-sales-table";
 import { useDailySummary } from "@/features/sales/hooks/use-daily-summary";
 import { formatCurrency, formatCurrencyCompact, formatInteger, formatPercent, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
+import { useStores } from "@/features/sales/hooks/use-stores";
+import { fileSlug, round2, storeLabel } from "@/lib/export-helpers";
 import type { SalesFilters } from "@/features/sales/types/sales.types";
 
 // Ventas › Resumen. Diseño de Visitas: encabezado compacto, tarjetas,
 // tendencia diaria con promedio y la tabla por día.
 export default function DashboardPage() {
   const { defaultPosConfigId } = useVendedorStoreFilter();
+  const { data: stores } = useStores();
   const [filters, setFilters] = useState<SalesFilters>({
     dateFrom: isoDateDaysAgo(29),
     dateTo: todayIsoDate(),
@@ -52,7 +55,7 @@ export default function DashboardPage() {
         onChange={setFilters}
         actions={
           <ExportExcelButton
-            filename="venta-diaria"
+            filename={`resumen-ventas-${fileSlug(storeLabel(filters.posConfigId, stores))}`}
             disabled={dailySummary.isLoading || data.length === 0}
             sheets={() => [
               {
@@ -60,9 +63,10 @@ export default function DashboardPage() {
                 rows: data.map((point) => ({
                   Fecha: point.date,
                   Órdenes: point.orderCount,
-                  "Ingresos brutos": point.totalRevenue,
-                  Impuestos: point.totalTax,
-                  "Ingresos netos": point.totalRevenue - point.totalTax,
+                  "Ingresos brutos ($)": round2(point.totalRevenue),
+                  "Impuestos ($)": round2(point.totalTax),
+                  "Ingresos netos ($)": round2(point.totalRevenue - point.totalTax),
+                  "Ticket promedio ($)": point.orderCount > 0 ? round2(point.totalRevenue / point.orderCount) : "",
                 })),
               },
             ]}

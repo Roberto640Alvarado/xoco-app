@@ -5,6 +5,7 @@ import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { StoreSelect } from "@/components/filters/store-select";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
+import { money } from "@/lib/export-helpers";
 import { useStores } from "@/features/sales/hooks/use-stores";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
 import { useTicketGoalsSummary } from "@/features/ticket-goals/hooks/use-ticket-goals-summary";
@@ -116,15 +117,15 @@ export function DailyTicketView() {
           sheets={() => [
             {
               name: ticket.anchor.label,
-              rows: (ticket.anchor.data ?? []).map((p) => ({ Fecha: p.date, "Ticket promedio": averageTicketOf(p) })),
+              rows: (ticket.anchor.data ?? []).map((p) => ({ Fecha: p.date, "Ticket promedio ($)": money(averageTicketOf(p)), Órdenes: p.orderCount })),
             },
             {
               name: ticket.prev1.label,
-              rows: (ticket.prev1.data ?? []).map((p) => ({ Fecha: p.date, "Ticket promedio": averageTicketOf(p) })),
+              rows: (ticket.prev1.data ?? []).map((p) => ({ Fecha: p.date, "Ticket promedio ($)": money(averageTicketOf(p)), Órdenes: p.orderCount })),
             },
             {
               name: ticket.prev2.label,
-              rows: (ticket.prev2.data ?? []).map((p) => ({ Fecha: p.date, "Ticket promedio": averageTicketOf(p) })),
+              rows: (ticket.prev2.data ?? []).map((p) => ({ Fecha: p.date, "Ticket promedio ($)": money(averageTicketOf(p)), Órdenes: p.orderCount })),
             },
           ]}
         />

@@ -6,6 +6,7 @@ import { Settings2 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
+import { money, pctOf, round2 } from "@/lib/export-helpers";
 import {
   currentMonthRef,
   daysInMonthOf,
@@ -111,17 +112,17 @@ export function WholesaleMonthlyTable() {
               rows: [
                 ...items.map((item) => ({
                   Cliente: item.clientLabel,
-                  [monthColumnLabel]: item.actualRevenue,
-                  Meta: item.targetRevenue,
-                  Alcance: item.reachPercent,
-                  "Valor pendiente": item.pendingValue,
+                  [`${monthColumnLabel} ($)`]: money(item.actualRevenue),
+                  "Meta ($)": money(item.targetRevenue),
+                  "Alcance %": pctOf(item.reachPercent),
+                  "Valor pendiente ($)": money(item.pendingValue),
                 })),
                 {
                   Cliente: "Total mayoreo",
-                  [monthColumnLabel]: totals.actualRevenue,
-                  Meta: totals.targetRevenue,
-                  Alcance: totals.reachPercent,
-                  "Valor pendiente": totals.pendingValue,
+                  [`${monthColumnLabel} ($)`]: money(totals.actualRevenue),
+                  "Meta ($)": money(totals.targetRevenue),
+                  "Alcance %": pctOf(totals.reachPercent),
+                  "Valor pendiente ($)": money(totals.pendingValue),
                 },
               ],
             },
@@ -132,7 +133,7 @@ export function WholesaleMonthlyTable() {
                   Cliente: client.clientLabel,
                   Comprador: buyer.partnerName,
                   Visitas: buyer.visits,
-                  Ingresos: buyer.amountTotal,
+                  "Ingresos ($)": round2(buyer.amountTotal),
                 }))
               ),
             },

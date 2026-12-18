@@ -9,9 +9,14 @@ import { useProductRanking } from "@/features/sales/hooks/use-product-ranking";
 import { useProductRankingByWeight } from "@/features/sales/hooks/use-product-ranking-by-weight";
 import { formatCurrency, formatInteger, formatKg, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
+import { useStores } from "@/features/sales/hooks/use-stores";
+import { fetchProductRanking, fetchProductRankingByWeight } from "@/features/sales/api/sales.api";
+import { fileSlug, formatRange, infoRows, round2, round3, sharePct, storeLabel } from "@/lib/export-helpers";
 import type { SalesFilters, TopProduct, TopProductByWeight } from "@/features/sales/types/sales.types";
 
 const DEFAULT_LIMIT = 10;
+// Para el Excel se piden todos los productos vendidos en el rango.
+const EXPORT_LIMIT = 1000;
 
 const byUnits = (products: TopProduct[] | undefined): RankedProduct[] =>
   (products ?? []).map((p) => ({
@@ -36,6 +41,7 @@ const byWeight = (products: TopProductByWeight[] | undefined): RankedProduct[] =
 // Gráfica / Tabla y "Top N".
 export default function ProductosPage() {
   const { defaultPosConfigId } = useVendedorStoreFilter();
+  const { data: stores } = useStores();
   const [filters, setFilters] = useState<SalesFilters>({
     dateFrom: isoDateDaysAgo(29),
     dateTo: todayIsoDate(),
@@ -65,25 +71,55 @@ export default function ProductosPage() {
         onChange={setFilters}
         actions={
           <ExportExcelButton
-            filename="mejores-productos"
-            sheets={() => [
-              {
-                name: "Más vendidos",
-                rows: (topProducts.data ?? []).map((p) => ({ Producto: p.productName, Unidades: p.totalQuantity, Ingresos: p.totalRevenue })),
-              },
-              {
-                name: "Menos vendidos",
-                rows: (bottomProducts.data ?? []).map((p) => ({ Producto: p.productName, Unidades: p.totalQuantity, Ingresos: p.totalRevenue })),
-              },
-              {
-                name: "Granel más vendido",
-                rows: (weightTopProducts.data ?? []).map((p) => ({ Producto: p.productName, Kg: p.totalKg, Ingresos: p.totalRevenue })),
-              },
-              {
-                name: "Granel menos vendido",
-                rows: (weightBottomProducts.data ?? []).map((p) => ({ Producto: p.productName, Kg: p.totalKg, Ingresos: p.totalRevenue })),
-              },
-            ]}
+            filename={`mejores-productos-${fileSlug(storeLabel(filters.posConfigId, stores))}`}
+            sheets={async () => {
+              // Todos los productos del rango (no solo el Top de cada card):
+              // los menos vendidos son el final de la misma lista.
+              const [units, kilos] = await Promise.all([
+                fetchProductRanking(filters, EXPORT_LIMIT, "desc"),
+                fetchProductRankingByWeight(filters, EXPORT_LIMIT, "desc"),
+              ]);
+              const unitsRevenue = units.reduce((sum, p) => sum + p.totalRevenue, 0);
+              const kilosRevenue = kilos.reduce((sum, p) => sum + p.totalRevenue, 0);
+              return [
+                {
+                  name: "Resumen",
+                  rows: infoRows([
+                    ["Reporte", "Mejores productos (venta de caja)"],
+                    ["Período", formatRange(filters.dateFrom, filters.dateTo)],
+                    ["Tienda", storeLabel(filters.posConfigId, stores)],
+                    ["Productos por unidad vendidos", units.length],
+                    ["Unidades vendidas", units.reduce((sum, p) => sum + p.totalQuantity, 0)],
+                    ["Ingresos por unidad ($)", round2(unitsRevenue)],
+                    ["Productos a granel vendidos", kilos.length],
+                    ["Kg vendidos", round3(kilos.reduce((sum, p) => sum + p.totalKg, 0))],
+                    ["Ingresos a granel ($)", round2(kilosRevenue)],
+                  ]),
+                },
+                {
+                  name: "Por unidades",
+                  rows: units.map((p, index) => ({
+                    "#": index + 1,
+                    Producto: p.productName,
+                    Unidades: p.totalQuantity,
+                    "Ingresos ($)": round2(p.totalRevenue),
+                    "Precio promedio ($)": p.totalQuantity > 0 ? round2(p.totalRevenue / p.totalQuantity) : "",
+                    "% de ingresos": sharePct(p.totalRevenue, unitsRevenue),
+                  })),
+                },
+                {
+                  name: "A granel",
+                  rows: kilos.map((p, index) => ({
+                    "#": index + 1,
+                    Producto: p.productName,
+                    Kg: round3(p.totalKg),
+                    "Ingresos ($)": round2(p.totalRevenue),
+                    "Precio por Kg ($)": p.totalKg > 0 ? round2(p.totalRevenue / p.totalKg) : "",
+                    "% de ingresos": sharePct(p.totalRevenue, kilosRevenue),
+                  })),
+                },
+              ];
+            }}
           />
         }
       />

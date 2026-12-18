@@ -666,10 +666,12 @@ export function InventoryTable({
             ),
             label: "Conteo físico",
             cell: (item: InventoryItem) => renderNewQuantity(item),
+            // Por lo guardado, no por lo que se está escribiendo: si dependiera
+            // del borrador, con el filtro "Nunca contados" la fila desaparecía
+            // (y perdía el foco) al escribir el primer número.
             accessor: (item: InventoryItem) => {
               if (item.recipe) return "Por receta";
-              if ((drafts[item.productId] ?? "").trim() !== "") return "Escritos ahora";
-              return item.quantity == null ? "Nunca contados" : "Sin escribir";
+              return item.quantity == null ? "Nunca contados" : "Ya contados";
             },
             filter: "select" as const,
             align: "right" as const,

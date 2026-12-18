@@ -11,6 +11,8 @@ import { usePaymentMethodsSummary } from "@/features/sales/hooks/use-payment-met
 import { paymentMethodTypeMeta } from "@/features/sales/utils/payment-method-type";
 import { formatCurrency, formatInteger, formatPercent, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
+import { useStores } from "@/features/sales/hooks/use-stores";
+import { fileSlug, round2, sharePct, storeLabel } from "@/lib/export-helpers";
 import type { SalesFilters } from "@/features/sales/types/sales.types";
 
 // Método de pago en 2 categorías (Efectivo vs. otros medios) más el detalle
@@ -18,6 +20,7 @@ import type { SalesFilters } from "@/features/sales/types/sales.types";
 // Visitas: encabezado compacto, tarjetas, gráfica y tabla en cards.
 export default function EfectivoOtrosMediosPage() {
   const { defaultPosConfigId } = useVendedorStoreFilter();
+  const { data: stores } = useStores();
   const [filters, setFilters] = useState<SalesFilters>({
     dateFrom: isoDateDaysAgo(29),
     dateTo: todayIsoDate(),
@@ -43,7 +46,7 @@ export default function EfectivoOtrosMediosPage() {
         onChange={setFilters}
         actions={
           <ExportExcelButton
-            filename="formas-de-pago"
+            filename={`formas-de-pago-${fileSlug(storeLabel(filters.posConfigId, stores))}`}
             disabled={summary.isLoading || methods.length === 0}
             sheets={() => [
               {
@@ -52,7 +55,8 @@ export default function EfectivoOtrosMediosPage() {
                   Método: method.paymentMethodName,
                   Tipo: paymentMethodTypeMeta(method.type).label,
                   Pagos: method.paymentCount,
-                  Total: method.amountTotal,
+                  "Total ($)": round2(method.amountTotal),
+                  "% del total": sharePct(method.amountTotal, total),
                 })),
               },
             ]}

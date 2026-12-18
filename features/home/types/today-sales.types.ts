@@ -32,6 +32,9 @@ export interface TodayStore extends TodaySummary {
 
 export interface TodaySales {
   date: string;
+  /** Contra qué se compara; los campos "lastWeek*" traen los datos de ese día. Opcional mientras la API no lo mande. */
+  compare?: "semana" | "ayer" | "mes" | "anio" | "fecha";
+  compareDate?: string;
   lastWeekDate: string;
   asOf: string;
   totals: TodaySummary;

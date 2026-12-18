@@ -6,6 +6,8 @@ import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { useDailySummary } from "@/features/sales/hooks/use-daily-summary";
 import { formatInteger, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
+import { useStores } from "@/features/sales/hooks/use-stores";
+import { fileSlug, round2, storeLabel } from "@/lib/export-helpers";
 import { VisitsKpis } from "@/features/visits/components/visits-kpis";
 import { DailyTrendCard } from "@/features/sales/components/daily-trend-card";
 import { VisitsDailyTable } from "@/features/visits/components/visits-daily-table";
@@ -17,6 +19,7 @@ import type { SalesFilters } from "@/features/sales/types/sales.types";
 // el metricKey a orderCount. Diseño E: tarjetas, área con promedio y tabla diaria.
 export default function VisitasPage() {
   const { defaultPosConfigId } = useVendedorStoreFilter();
+  const { data: stores } = useStores();
   const [filters, setFilters] = useState<SalesFilters>({
     dateFrom: isoDateDaysAgo(29),
     dateTo: todayIsoDate(),
@@ -36,7 +39,7 @@ export default function VisitasPage() {
         onChange={setFilters}
         actions={
           <ExportExcelButton
-            filename="visitas"
+            filename={`visitas-${fileSlug(storeLabel(filters.posConfigId, stores))}`}
             disabled={dailySummary.isLoading || data.length === 0}
             sheets={() => [
               {
@@ -44,6 +47,8 @@ export default function VisitasPage() {
                 rows: data.map((point) => ({
                   Fecha: point.date,
                   Visitas: point.orderCount,
+                  "Venta en caja ($)": round2(point.totalRevenue),
+                  "Ticket promedio ($)": point.orderCount > 0 ? round2(point.totalRevenue / point.orderCount) : "",
                 })),
               },
             ]}

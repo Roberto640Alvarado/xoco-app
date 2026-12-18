@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
+import { money, pctOf } from "@/lib/export-helpers";
 import {
   currentMonthRef,
   monthLabel as formatMonthLabel,
@@ -96,11 +97,11 @@ export function MonthCloseView() {
   function sectionRow(label: string, section: MonthCloseSection) {
     return {
       Sección: label,
-      [previousMonthLabel]: section.previousTotal,
-      [closeMonthLabel]: section.closeTotal,
-      [growthColumnLabel]: section.growthPercent,
-      Meta: section.target,
-      Alcance: section.reachPercent,
+      [previousMonthLabel]: money(section.previousTotal),
+      [closeMonthLabel]: money(section.closeTotal),
+      [`${growthColumnLabel} %`]: pctOf(section.growthPercent),
+      Meta: money(section.target),
+      "Alcance %": pctOf(section.reachPercent),
     };
   }
 

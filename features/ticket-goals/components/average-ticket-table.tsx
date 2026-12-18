@@ -6,6 +6,7 @@ import { Settings2 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
+import { money } from "@/lib/export-helpers";
 import { currentMonthRef, monthLabel as formatMonthLabel, monthName, nextMonthOf, previousMonthOf, isSameMonth } from "@/lib/month";
 import { useTicketGoalsSummary } from "../hooks/use-ticket-goals-summary";
 import { TicketGoalPercentModal } from "./ticket-goal-percent-modal";
@@ -67,15 +68,15 @@ export function AverageTicketTable() {
               rows: [
                 ...items.map((item) => ({
                   Tienda: item.storeName,
-                  [monthColumnLabel]: item.actualAverageTicket,
-                  Meta: item.targetAverageTicket,
-                  Diferencia: item.difference,
+                  [`${monthColumnLabel} ($)`]: money(item.actualAverageTicket),
+                  "Meta ($)": money(item.targetAverageTicket),
+                  "Diferencia ($)": money(item.difference),
                 })),
                 {
                   Tienda: "Promedio",
-                  [monthColumnLabel]: totals.actualAverageTicket,
-                  Meta: totals.targetAverageTicket,
-                  Diferencia: totals.difference,
+                  [`${monthColumnLabel} ($)`]: money(totals.actualAverageTicket),
+                  "Meta ($)": money(totals.targetAverageTicket),
+                  "Diferencia ($)": money(totals.difference),
                 },
               ],
             },

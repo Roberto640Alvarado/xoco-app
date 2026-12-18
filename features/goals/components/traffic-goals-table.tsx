@@ -6,6 +6,7 @@ import { Settings2 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
+import { pctOf } from "@/lib/export-helpers";
 import { useGoalsSummary } from "../hooks/use-goals-summary";
 import { GrowthPercentModal } from "./growth-percent-modal";
 import { GoalReachChart } from "@/components/charts/goal-reach-chart";
@@ -85,21 +86,21 @@ export function TrafficGoalsTable() {
                   Tienda: item.storeName,
                   "Visitas a la fecha": item.actualOrders,
                   "Meta del mes": item.targetOrders,
-                  Alcance: item.reachPercent,
+                  "Alcance %": pctOf(item.reachPercent),
                   "Visitas faltantes": item.missingOrders,
-                  "Visitas diarias necesarias": item.dailyNeededOrders,
-                  "Proyección cierre de mes": item.projectedOrders,
-                  "% proyectado": item.projectedReachPercent,
+                  "Visitas diarias necesarias": item.dailyNeededOrders == null ? "" : Math.round(item.dailyNeededOrders),
+                  "Proyección cierre de mes": Math.round(item.projectedOrders),
+                  "% proyectado": pctOf(item.projectedReachPercent),
                 })),
                 {
                   Tienda: "Total mensual",
                   "Visitas a la fecha": totals.actualOrders,
                   "Meta del mes": totals.targetOrders,
-                  Alcance: totals.reachPercent,
+                  "Alcance %": pctOf(totals.reachPercent),
                   "Visitas faltantes": totals.missingOrders,
-                  "Visitas diarias necesarias": totals.dailyNeededOrders,
-                  "Proyección cierre de mes": totals.projectedOrders,
-                  "% proyectado": totals.projectedReachPercent,
+                  "Visitas diarias necesarias": totals.dailyNeededOrders == null ? "" : Math.round(totals.dailyNeededOrders),
+                  "Proyección cierre de mes": Math.round(totals.projectedOrders),
+                  "% proyectado": pctOf(totals.projectedReachPercent),
                 },
               ],
             },

@@ -1,13 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { DEFAULT_COMPARE, type CompareChoice } from "../lib/today-compare";
 import { fetchPlantSummary, fetchTodaySales } from "../api/today-sales.api";
 
-/** Ventas de hoy; se actualiza sola cada 2 minutos mientras Inicio esté abierto. */
-export function useTodaySales(enabled: boolean) {
+/** Ventas y visitas de hoy contra el día elegido; se actualiza sola cada 2 minutos mientras Inicio esté abierto. */
+export function useTodaySales(enabled: boolean, choice: CompareChoice = DEFAULT_COMPARE) {
   return useQuery({
-    queryKey: ["home", "today-sales"],
-    queryFn: fetchTodaySales,
+    queryKey: ["home", "today-sales", choice.compare, choice.date ?? null],
+    queryFn: () => fetchTodaySales(choice),
+    placeholderData: keepPreviousData,
     enabled,
     refetchInterval: 2 * 60_000,
     refetchOnWindowFocus: true,

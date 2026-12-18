@@ -8,10 +8,14 @@ import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { Input } from "@/components/ui/input";
 import { DataTable, type DataTableColumn } from "@/design-system/components/data-table";
 import { useCustomerSearch } from "@/features/sales/hooks/use-customer-search";
+import { fetchCustomerSearch } from "@/features/sales/api/sales.api";
+import { fileSlug, formatRange, infoRows, round2, sharePct } from "@/lib/export-helpers";
 import { formatCurrency, formatInteger, formatPercent, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
 
 const MIN_QUERY_LENGTH = 2;
 const SEARCH_LIMIT = 30;
+// El Excel pide todos los compradores que coinciden, no solo los 30 de pantalla.
+const EXPORT_LIMIT = 1000;
 
 type CustomerResult = NonNullable<ReturnType<typeof useCustomerSearch>["data"]>[number];
 
@@ -94,19 +98,35 @@ export default function BuscarCompradoresPage() {
           maxDate={todayIsoDate()}
         />
         <ExportExcelButton
-          filename="buscar-compradores"
+          filename={`compradores-${fileSlug(q.trim()) || "busqueda"}`}
           disabled={showHint || search.isLoading || results.length === 0}
-          sheets={() => [
-            {
-              name: "Compradores",
-              rows: results.map((result) => ({
-                Comprador: result.partnerName,
-                "Cliente (empresa matriz)": result.commercialPartnerId === result.partnerId ? "" : result.commercialPartnerName,
-                Facturas: result.visits,
-                Ingresos: result.amountTotal,
-              })),
-            },
-          ]}
+          // En pantalla se ven los primeros 30; el Excel trae todos los que coinciden.
+          sheets={async () => {
+            const all = await fetchCustomerSearch({ q: q.trim(), dateFrom, dateTo, limit: EXPORT_LIMIT });
+            const allTotal = all.reduce((sum, result) => sum + result.amountTotal, 0);
+            return [
+              {
+                name: "Resumen",
+                rows: infoRows([
+                  ["Búsqueda", q.trim()],
+                  ["Período", formatRange(dateFrom, dateTo)],
+                  ["Compradores", all.length],
+                  ["Ingresos ($)", round2(allTotal)],
+                ]),
+              },
+              {
+                name: "Compradores",
+                rows: all.map((result, index) => ({
+                  "#": index + 1,
+                  Comprador: result.partnerName,
+                  "Cliente (empresa matriz)": result.commercialPartnerId === result.partnerId ? "" : result.commercialPartnerName,
+                  Facturas: result.visits,
+                  "Ingresos ($)": round2(result.amountTotal),
+                  "% de los resultados": sharePct(result.amountTotal, allTotal),
+                })),
+              },
+            ];
+          }}
         />
       </ReportHeader>
 
@@ -121,7 +141,7 @@ export default function BuscarCompradoresPage() {
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {showHint || search.isLoading || results.length === 0
                   ? "Busca por nombre de empresa, sucursal o persona; se cuentan sus facturas del rango."
-                  : `${results.length} ${results.length === 1 ? "resultado" : "resultados"} · ${formatCurrency(total)} en total${results.length === SEARCH_LIMIT ? " (se muestran los primeros 30)" : ""}`}
+                  : `${results.length} ${results.length === 1 ? "resultado" : "resultados"} · ${formatCurrency(total)} en total${results.length === SEARCH_LIMIT ? " (se muestran los primeros 30; Exportar trae todos)" : ""}`}
               </p>
             </div>
           </div>
