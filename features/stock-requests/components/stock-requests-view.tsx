@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { parseAsInteger, useQueryState } from "nuqs";
-import { ArrowDownLeft, ArrowUpRight, PackagePlus, Truck } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, LayoutGrid, PackagePlus, Truck } from "lucide-react";
 import { cn } from "cn";
 import { DateRangeFilter, type DateRangeValue } from "@/components/filters/date-range-filter";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { ChartErrorState } from "@/components/ui/chart-error-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionCard } from "@/design-system/components/section-card";
+import { CardHeading } from "@/design-system/components/card-heading";
+import { InventoryGuideBar } from "@/features/inventory-guide/components/inventory-guide-bar";
 import { todayIsoDate } from "@/lib/format";
 import { InfoHint } from "@/features/inventory-guide/components/info-hint";
 import { useAuthStore } from "@/store/auth-store";
@@ -18,6 +20,7 @@ import { useStockRequests } from "../hooks/use-stock-requests";
 import { isRequester, isSupplier, needsMyAction, STATUS_LABEL, STATUS_ORDER, type Viewer } from "../lib/request-status";
 import { NewRequestDialog } from "./new-request-dialog";
 import { RequestCard } from "./request-card";
+import { RequestsKpis } from "./requests-kpis";
 import { RequestDetailDialog } from "./request-detail-dialog";
 import { StoreTabs, type StoreTab } from "./store-tabs";
 import type { StockRequest, StockRequestStatus } from "../types/stock-request.types";
@@ -153,7 +156,14 @@ export function StockRequestsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <SectionCard icon={Truck} title="Solicitudes" description={descriptionFor(role)} tourId="req-filters" singleLineControls>
+      <SectionCard
+        icon={Truck}
+        title="Solicitudes"
+        description={descriptionFor(role)}
+        tourId="req-filters"
+        singleLineControls
+        className="sm:flex-col sm:items-stretch xl:flex-row xl:items-center"
+      >
         <DateRangeFilter value={range} onChange={setRange} maxDate={todayIsoDate()} />
         {canFilterStores && (
           <Select
@@ -181,68 +191,82 @@ export function StockRequestsView() {
             Nueva solicitud
           </Button>
         )}
+        <InventoryGuideBar variant="inline" />
       </SectionCard>
 
-      {isPlant && stores.length > 0 && <StoreTabs tabs={storeTabs} value={storeId} onChange={setStoreId} />}
-      {isStore && directionTabs[2].total > 0 && <StoreTabs tabs={directionTabs} value={direction} onChange={setDirection} />}
+      <RequestsKpis requests={byStore} viewer={viewer} showMine={isStore || isPlant} isLoading={isLoading} isError={isError} />
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por estado" data-tour="req-status">
-        <InfoHint topic="estados-solicitud" />
-        {chips.map((chip) => {
-          const active = status === chip.value;
-          return (
-            <button
-              key={chip.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setStatus(chip.value)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {chip.label}
-              <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", active ? "bg-primary-foreground/20" : "bg-muted")}>
-                {counts[chip.value] ?? 0}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+        <CardHeading
+          icon={LayoutGrid}
+          title="Tablero"
+          description={
+            isStore || isPlant
+              ? "Lo que espera algo de ti va primero, resaltado. Toca una tarjeta para ver el detalle."
+              : "Lo más reciente primero. Toca una tarjeta para ver el detalle."
+          }
+        />
+        {isPlant && stores.length > 0 && <StoreTabs tabs={storeTabs} value={storeId} onChange={setStoreId} />}
+        {isStore && directionTabs[2].total > 0 && <StoreTabs tabs={directionTabs} value={direction} onChange={setDirection} />}
 
-      {isError ? (
-        <ChartErrorState message={error?.message} />
-      ) : isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 3 }, (_, index) => (
-            <Skeleton key={index} className="h-48 rounded-2xl" />
-          ))}
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por estado" data-tour="req-status">
+          <InfoHint topic="estados-solicitud" />
+          {chips.map((chip) => {
+            const active = status === chip.value;
+            return (
+              <button
+                key={chip.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatus(chip.value)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {chip.label}
+                <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", active ? "bg-primary-foreground/20" : "bg-muted")}>
+                  {counts[chip.value] ?? 0}
+                </span>
+              </button>
+            );
+          })}
         </div>
-      ) : visible.length === 0 ? (
-        <div className="flex min-h-[30vh] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
-          <Truck className="size-8 text-muted-foreground" aria-hidden="true" />
-          <p className="font-medium text-foreground">
-            {all.length === 0 ? "Todavía no hay solicitudes." : "Ninguna solicitud coincide con los filtros."}
-          </p>
-          {all.length === 0 && isStore && (
-            <p className="max-w-sm text-sm text-muted-foreground">Crea una con “Nueva solicitud”: eliges los productos por categoría y planta te responde.</p>
-          )}
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-tour="req-board">
-          {visible.map((request, index) => (
-            <motion.div
-              key={request.id}
-              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25, delay: Math.min(index, 8) * 0.04, ease: "easeOut" }}
-              className="flex"
-            >
-              <RequestCard request={request} viewer={viewer} onOpen={setSelected} />
-            </motion.div>
-          ))}
-        </div>
-      )}
+
+        {isError ? (
+          <ChartErrorState message={error?.message} />
+        ) : isLoading ? (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <Skeleton key={index} className="h-48 rounded-2xl" />
+            ))}
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="flex min-h-[30vh] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted/20 p-8 text-center">
+            <Truck className="size-8 text-muted-foreground" aria-hidden="true" />
+            <p className="font-medium text-foreground">
+              {all.length === 0 ? "Todavía no hay solicitudes." : "Ninguna solicitud coincide con los filtros."}
+            </p>
+            {all.length === 0 && isStore && (
+              <p className="max-w-sm text-sm text-muted-foreground">Crea una con “Nueva solicitud”: eliges los productos por categoría y planta te responde.</p>
+            )}
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-tour="req-board">
+            {visible.map((request, index) => (
+              <motion.div
+                key={request.id}
+                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: Math.min(index, 8) * 0.04, ease: "easeOut" }}
+                className="flex"
+              >
+                <RequestCard request={request} viewer={viewer} onOpen={setSelected} />
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {canCreate && (
         <NewRequestDialog

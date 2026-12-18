@@ -16,6 +16,7 @@ import { SHORTCUTS, type HomeShortcut } from "../lib/home-content";
 import { GREETING, dayPart, todayLabel, type DayPart } from "../lib/greeting";
 import { TodaySalesAllStores, TodaySalesMyStore } from "./today-sales";
 import { PlantOrders } from "./plant-orders";
+import { TodayVisitsAllStores, TodayVisitsMyStore } from "./today-visits";
 import { HolidayBadge, HolidaySnow, useHolidaySeason } from "./holiday-snow";
 
 const ROLE_LABEL: Record<UserRole, string> = {
@@ -179,6 +180,8 @@ export function HomeView() {
 
   // Ventas de hoy: mismo permiso que el Resumen de ventas.
   const canSeeSales = user.permissions?.["dashboard.resumen"] !== false;
+  // Visitas de hoy: mismo permiso que Tráfico › Visitas.
+  const canSeeVisits = user.permissions?.["dashboard.visitas"] !== false;
   const shortcuts = SHORTCUTS[user.role].filter((item) => allowed(item, user, canUseInventory));
 
   return (
@@ -187,6 +190,8 @@ export function HomeView() {
       <Pending role={user.role} canUseInventory={canUseInventory} />
       {canSeeSales && (user.role === "SUPER_ADMIN" || user.role === "FINANZAS") && <TodaySalesAllStores />}
       {canSeeSales && user.role === "VENDEDOR" && <TodaySalesMyStore />}
+      {canSeeVisits && (user.role === "SUPER_ADMIN" || user.role === "FINANZAS") && <TodayVisitsAllStores />}
+      {canSeeVisits && user.role === "VENDEDOR" && <TodayVisitsMyStore />}
       {user.role === "PLANTA" && <PlantOrders />}
       <Shortcuts items={shortcuts} />
     </div>

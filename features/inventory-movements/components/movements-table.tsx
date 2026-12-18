@@ -272,6 +272,8 @@ interface MovementsTableProps {
   columnFilters?: boolean;
   /** Avisa las filas que pasan los filtros, de todas las páginas (para "Exportar"). Pasar una función estable. */
   onFilteredRowsChange?: (rows: InventoryMovement[]) => void;
+  /** Clases de la tabla (ej. sin borde cuando va dentro de una card). */
+  className?: string;
 }
 
 export function MovementsTable({
@@ -285,6 +287,7 @@ export function MovementsTable({
   statusInfo = "estados-movimiento",
   columnFilters = true,
   onFilteredRowsChange,
+  className,
 }: MovementsTableProps) {
   const resolve = useResolveInventoryMovement();
   const [target, setTarget] = useState<InventoryMovement | null>(null);
@@ -296,7 +299,13 @@ export function MovementsTable({
     resolve.mutate({ id: target.id, action: "confirm" }, { onSuccess: () => setTarget(null) });
   }
 
-  if (isError) return <ChartErrorState message={errorMessage} />;
+  if (isError) {
+    return (
+      <div className={cn("p-4", className && "border-t border-border")}>
+        <ChartErrorState message={errorMessage} />
+      </div>
+    );
+  }
 
   // Qué puede hacer quien mira: solo Admin/Finanzas, y mientras siga
   // pendiente (confirmar suma/resta del stock; rechazar pide motivo).
@@ -452,6 +461,7 @@ export function MovementsTable({
         columnFilters={columnFilters}
         onRowClick={setDetailTarget}
         onFilteredRowsChange={onFilteredRowsChange}
+        className={className}
       />
 
       <MovementDetailDialog

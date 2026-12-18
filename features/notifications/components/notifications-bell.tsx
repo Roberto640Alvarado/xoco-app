@@ -3,31 +3,47 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Bell, BellOff, CheckCheck, CheckCircle2, ChevronRight, ClipboardCheck, FileText, Inbox, ListChecks, Package, PackagePlus, RefreshCw, type LucideIcon } from "lucide-react";
+import { Bell, BellOff, CheckCheck, CheckCircle2, ClipboardCheck, FileText, Inbox, ListChecks, Package, PackagePlus, RefreshCw, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { cn } from "@/lib/utils";
 import { useMarkAllNotificationsRead, useMarkNotificationsRead, useNotifications } from "../hooks/use-notifications";
-import type { AppNotification, NotificationKind, NotificationTone } from "../types/notifications.types";
+import type { AppNotification, NotificationKind } from "../types/notifications.types";
 
 type Filter = "todas" | "no-leidas";
 
-/** De qué se trata cada notificación: ícono y etiqueta (el ícono dice el tipo: inventario, solicitud o informe). */
-const KIND: Record<NotificationKind, { label: string; icon: LucideIcon }> = {
-  report: { label: "Informe semanal", icon: FileText },
-  request: { label: "Solicitud de stock", icon: PackagePlus },
-  movement: { label: "Inventario", icon: Package },
-  checklist: { label: "Checklist cumplido", icon: ListChecks },
-  chequeo: { label: "Lista de chequeo", icon: ClipboardCheck },
-};
-
-/** Tinte del ícono según lo que pide: atender (ámbar), listo (verde), rechazado (rojo) o dato (azul). */
-const TONE: Record<NotificationTone, string> = {
-  warning: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  info: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  success: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  danger: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+/**
+ * De qué se trata cada notificación: etiqueta, ícono y la miniatura de color
+ * que va a la derecha (un degradado suave por tipo, para reconocerla de un
+ * vistazo sin leer).
+ */
+const KIND: Record<NotificationKind, { label: string; icon: LucideIcon; art: string }> = {
+  report: {
+    label: "Informe semanal",
+    icon: FileText,
+    art: "radial-gradient(120% 90% at 15% 20%, #f3d38a 0%, transparent 55%), radial-gradient(90% 80% at 85% 85%, #b9772f 0%, transparent 60%), linear-gradient(135deg, #e2a94f, #c98a3a)",
+  },
+  request: {
+    label: "Solicitud de stock",
+    icon: PackagePlus,
+    art: "radial-gradient(110% 90% at 20% 15%, #f0a6d8 0%, transparent 55%), radial-gradient(90% 80% at 80% 90%, #8d8cf3 0%, transparent 60%), linear-gradient(135deg, #c86fcf, #9a7cf0)",
+  },
+  movement: {
+    label: "Inventario",
+    icon: Package,
+    art: "radial-gradient(110% 90% at 20% 20%, #9fd2ff 0%, transparent 55%), radial-gradient(90% 80% at 85% 85%, #3d6fd6 0%, transparent 60%), linear-gradient(135deg, #5b9cf0, #3f72d8)",
+  },
+  checklist: {
+    label: "Checklist cumplido",
+    icon: ListChecks,
+    art: "radial-gradient(110% 90% at 20% 20%, #d8e29a 0%, transparent 55%), radial-gradient(90% 80% at 85% 85%, #6f8a3a 0%, transparent 60%), linear-gradient(135deg, #a9b85a, #7f9a45)",
+  },
+  chequeo: {
+    label: "Lista de chequeo",
+    icon: ClipboardCheck,
+    art: "radial-gradient(110% 90% at 20% 20%, #ffc3a3 0%, transparent 55%), radial-gradient(90% 80% at 85% 85%, #8a3a2a 0%, transparent 60%), linear-gradient(135deg, #e0805e, #a8503a)",
+  },
 };
 
 /** "registró centrika@xocolatisimo.com.sv" → "registró centrika": el correo completo solo estorba. */
@@ -35,57 +51,58 @@ function shortenEmails(text: string): string {
   return text.replace(/([\w.+-]+)@[\w-]+(?:\.[\w-]+)+/g, "$1");
 }
 
-const STORE_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/El_Salvador" });
-const SHORT = new Intl.DateTimeFormat("es-SV", { timeZone: "America/El_Salvador", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-const DAY_MS = 24 * 60 * 60 * 1000;
+const SHORT = new Intl.DateTimeFormat("es-SV", { timeZone: "America/El_Salvador", day: "numeric", month: "short" });
 
+/** "Ahora", "Hace 5 min", "Hace 3 h", "Ayer", "Hace 4 días" y, pasada una semana, la fecha. */
 function relative(iso: string, now: number): string {
   const minutes = Math.round((now - Date.parse(iso)) / 60_000);
   if (minutes < 1) return "Ahora";
   if (minutes < 60) return `Hace ${minutes} min`;
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `Hace ${hours} h`;
+  const days = Math.round(hours / 24);
+  if (days === 1) return "Ayer";
+  if (days < 7) return `Hace ${days} días`;
   return SHORT.format(new Date(iso));
 }
 
-/** Hoy, Ayer, Esta semana o Antes (día de la tienda). */
-function groupLabel(iso: string, now: number): string {
-  const day = STORE_DATE.format(new Date(iso));
-  if (day === STORE_DATE.format(new Date(now))) return "Hoy";
-  if (day === STORE_DATE.format(new Date(now - DAY_MS))) return "Ayer";
-  if (now - Date.parse(iso) < 7 * DAY_MS) return "Esta semana";
-  return "Antes";
+/** Miniatura de la derecha: degradado del tipo con su nombre, como una portada. */
+function KindArt({ kind, read }: { kind: NotificationKind; read: boolean }) {
+  const meta = KIND[kind];
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "relative flex h-[72px] w-28 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl text-white shadow-xs ring-1 ring-black/5 transition-[filter,transform] duration-300 group-hover:scale-[1.03] sm:h-20 sm:w-32",
+        read && "saturate-[0.55]",
+      )}
+      style={{ backgroundImage: meta.art }}
+    >
+      <span className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,0.18)_50%,transparent_70%)]" />
+      <meta.icon className="relative size-4 opacity-90" />
+      <span className="relative px-2 text-center text-[11px] font-medium leading-tight tracking-tight opacity-95">{meta.label}</span>
+    </span>
+  );
 }
 
 function NotificationRow({ item, now, index, onOpen }: { item: AppNotification; now: number; index: number; onOpen: () => void }) {
   const reduce = useReducedMotion();
-  const kind = KIND[item.kind];
   return (
-    <motion.li layout={!reduce} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 8) * 0.03 }} className="border-b border-border/60 last:border-b-0">
+    <motion.li layout={!reduce} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 8) * 0.035, ease: "easeOut" }}>
       <button
         type="button"
         onClick={onOpen}
-        className={cn(
-          // Sin tarjeta: filas a lo ancho. Las ya abiertas quedan en gris leve; las nuevas, sobre blanco y en negrita.
-          "group flex w-full items-start gap-3 px-4 py-3.5 text-left sm:px-5 transition-colors focus-visible:bg-muted focus-visible:outline-none",
-          item.read ? "bg-muted/45 hover:bg-muted/70" : "bg-background hover:bg-muted/40",
-        )}
+        className="group flex w-full items-start gap-5 rounded-2xl px-3 py-4 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/60 focus-visible:outline-none sm:px-4"
       >
-        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", item.read ? "bg-muted text-muted-foreground" : TONE[item.tone])}>
-          <kind.icon className="size-[18px]" aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className={cn("text-sm leading-snug", item.read ? "font-normal text-muted-foreground" : "font-semibold text-foreground")}>{item.title}</span>
-            <span className="hidden shrink-0 text-xs text-muted-foreground/80 tabular-nums sm:inline">{relative(item.at, now)}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="flex items-start gap-2">
+            {!item.read && <span className="mt-[7px] size-2 shrink-0 rounded-full bg-sky-500" aria-label="Sin leer" />}
+            <span className={cn("text-[15px] font-semibold leading-snug tracking-tight", item.read ? "text-foreground/70" : "text-foreground")}>{item.title}</span>
           </span>
-          <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
-            <span className="sm:hidden">{relative(item.at, now)} · </span>
-            {kind.label} · {shortenEmails(item.description)}
-          </span>
+          <span className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{shortenEmails(item.description)}</span>
+          <span className="text-xs text-muted-foreground/70 tabular-nums">{relative(item.at, now)}</span>
         </span>
-        <ChevronRight className="mt-2.5 hidden size-4 shrink-0 sm:block text-muted-foreground/0 transition-all group-hover:translate-x-0.5 group-hover:text-muted-foreground/60" aria-hidden="true" />
-        {!item.read && <span className="sr-only">Sin leer</span>}
+        <KindArt kind={item.kind} read={item.read} />
       </button>
     </motion.li>
   );
@@ -93,11 +110,11 @@ function NotificationRow({ item, now, index, onOpen }: { item: AppNotification; 
 
 /**
  * Campana de notificaciones (arriba a la derecha): el globo cuenta las que no
- * se han leído. Al tocarla abre un panel con "Todas" o "No leídas",
- * agrupadas por día, en filas limpias (sin tarjetas): el ícono dice de qué es
- * (inventario, solicitud, informe), las nuevas van en negrita sobre blanco y
- * las ya abiertas en gris leve. Al tocar una se marca como leída y lleva a su
- * pantalla. "Marcar leídas" limpia el globo.
+ * se han leído. Al tocarla abre un drawer con "Todas" o "No leídas" en una
+ * lista limpia, sin divisores: título en negrita (con punto azul si no se ha
+ * leído), descripción en gris, cuándo pasó y, a la derecha, una miniatura de
+ * color por tipo. Al tocar una se marca como leída y lleva a su pantalla.
+ * "Marcar leídas" limpia el globo.
  */
 export function NotificationsBell() {
   const router = useRouter();
@@ -112,10 +129,6 @@ export function NotificationsBell() {
   const unread = data?.unread ?? items.filter((item) => !item.read).length;
 
   const visible = useMemo(() => (filter === "no-leidas" ? items.filter((item) => !item.read) : items), [items, filter]);
-  const groups = useMemo(() => {
-    const order = ["Hoy", "Ayer", "Esta semana", "Antes"];
-    return order.map((label) => ({ label, items: visible.filter((item) => groupLabel(item.at, now) === label) })).filter((group) => group.items.length > 0);
-  }, [visible, now]);
 
   function openPanel(next: boolean) {
     if (next) {
@@ -163,11 +176,11 @@ export function NotificationsBell() {
       </button>
 
       <Sheet open={open} onOpenChange={openPanel}>
-        <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
-          <header className="flex flex-col gap-4 border-b border-border px-5 pb-4 pt-5">
+        <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-[30rem]">
+          <header className="flex flex-col gap-4 px-5 pb-3 pt-6 sm:px-7">
             <div className="flex items-start justify-between gap-3 pr-8">
               <div>
-                <SheetTitle className="text-lg font-semibold leading-tight tracking-tight">Notificaciones</SheetTitle>
+                <SheetTitle className="text-xl font-semibold leading-tight tracking-tight">Notificaciones</SheetTitle>
                 <SheetDescription className="text-sm text-muted-foreground">{unread > 0 ? `${unread} sin leer` : "Estás al día"}</SheetDescription>
               </div>
               <button
@@ -198,21 +211,22 @@ export function NotificationsBell() {
             </div>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+          <div className="min-h-0 flex-1 overflow-y-auto pb-6">
             {isLoading ? (
-              <div className="flex flex-col gap-1 pt-2" aria-busy="true">
+              <div className="flex flex-col gap-1 px-5 pt-2 sm:px-7" aria-busy="true">
                 {[0, 1, 2, 3].map((index) => (
-                  <div key={index} className="flex gap-3 px-4 py-3">
-                    <div className="size-9 animate-pulse rounded-xl bg-muted" />
-                    <div className="flex-1 space-y-2 pt-1">
-                      <div className="h-2.5 w-1/3 animate-pulse rounded bg-muted" />
-                      <div className="h-3.5 w-3/4 animate-pulse rounded bg-muted" />
-                      <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+                  <div key={index} className="flex gap-5 py-4">
+                    <div className="flex-1 space-y-2.5 pt-1">
+                      <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+                      <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                      <div className="h-3 w-4/5 animate-pulse rounded bg-muted" />
+                      <div className="h-2.5 w-16 animate-pulse rounded bg-muted" />
                     </div>
+                    <div className="h-20 w-32 animate-pulse rounded-xl bg-muted" />
                   </div>
                 ))}
               </div>
-            ) : groups.length === 0 ? (
+            ) : visible.length === 0 ? (
               <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
                 <motion.span
                   initial={reduce ? false : { scale: 0.6, opacity: 0 }}
@@ -230,16 +244,11 @@ export function NotificationsBell() {
                 )}
               </div>
             ) : (
-              groups.map((group) => (
-                <section key={group.label} aria-label={group.label}>
-                  <p className="px-4 pb-2 pt-4 text-xs font-medium text-muted-foreground sm:px-5">{group.label}</p>
-                  <ul className="flex flex-col border-y border-border/60">
-                    {group.items.map((item, index) => (
-                      <NotificationRow key={item.id} item={item} now={now} index={index} onOpen={() => go(item)} />
-                    ))}
-                  </ul>
-                </section>
-              ))
+              <ul className="flex flex-col gap-1 px-2 pt-2 sm:px-3">
+                {visible.map((item, index) => (
+                  <NotificationRow key={item.id} item={item} now={now} index={index} onOpen={() => go(item)} />
+                ))}
+              </ul>
             )}
           </div>
         </SheetContent>

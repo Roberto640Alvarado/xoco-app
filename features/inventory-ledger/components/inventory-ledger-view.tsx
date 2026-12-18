@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { SectionCard } from "@/design-system/components/section-card";
+import { InventoryGuideBar } from "@/features/inventory-guide/components/inventory-guide-bar";
+import { LedgerHeader } from "./ledger-header";
 import { StoreSelect } from "@/components/filters/store-select";
 import { useStores } from "@/features/sales/hooks/use-stores";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
@@ -39,10 +40,11 @@ export function InventoryLedgerView() {
   if (posConfigId === undefined) {
     return (
       <div className="flex flex-col gap-4">
-        <SectionCard controlsOnly>
+        <LedgerHeader>
           {storeSelect}
-        </SectionCard>
-        <div className="flex h-40 items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">
+          <InventoryGuideBar variant="inline" />
+        </LedgerHeader>
+        <div className="flex h-40 items-center justify-center rounded-2xl border border-border bg-card text-sm text-muted-foreground shadow-xs">
           {storesLoading ? "Cargando tiendas..." : "Selecciona una tienda para ver su registro."}
         </div>
       </div>

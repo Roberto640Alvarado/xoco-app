@@ -8,6 +8,7 @@ import {
   CalendarClock,
   Check,
   CheckCircle2,
+  ClipboardList,
   History,
   Info,
   Loader2,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { DataTable, type DataTableColumn } from "@/design-system/components/data-table";
+import { CardHeading } from "@/design-system/components/card-heading";
 import { DateTimePicker, toLocalDateTime } from "@/design-system/components/date-time-picker";
 import { InfoBadge } from "@/design-system/components/info-badge";
 import { SegmentedControl } from "@/design-system/components/segmented-control";
@@ -677,70 +679,92 @@ export function InventoryTable({
         ]),
   ];
 
+  const searchField = (
+    <ProductSearch
+      value={search}
+      onChange={setSearch}
+      onSubmit={() => {
+        setAppliedSearch(search);
+        // Espera al render con los resultados para enfocar el primero.
+        setTimeout(focusFirstCountInput, 0);
+      }}
+    />
+  );
+
   return (
-    <div className="flex flex-col gap-3">
-      {!readOnly && (
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-            <CountedAtField value={countedAt} onChange={setCountedAt} disabled={upsert.isPending} />
-            <ProductSearch
-              value={search}
-              onChange={setSearch}
-              onSubmit={() => {
-                setAppliedSearch(search);
-                // Espera al render con los resultados para enfocar el primero.
-                setTimeout(focusFirstCountInput, 0);
-              }}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-            {hasUnsaved && (
-              <InfoBadge tone="info" dot>
-                {dirtyEntries.length} por guardar
-              </InfoBadge>
-            )}
-            {zeroFillEntries.length > 0 && (
-              <InfoBadge tone="warning" dot>
-                {zeroFillEntries.length} sin conteo se guardará{zeroFillEntries.length === 1 ? "" : "n"} en 0
-              </InfoBadge>
-            )}
-            <Button type="button" onClick={handleOpenConfirm} disabled={!canOpenConfirm} data-tour="inv-save">
-              Guardar cambios
-            </Button>
-          </div>
-        </div>
-      )}
+    <>
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+        <div className="flex flex-col gap-4 p-4 sm:p-5">
+          <CardHeading
+            icon={ClipboardList}
+            title={storeName ? `Productos de ${storeName}` : "Productos"}
+            description={
+              readOnly
+                ? "Existencia estimada de cada producto, ordenada por categoría."
+                : "Escribe en Conteo físico lo que hay hoy; reemplaza el conteo anterior."
+            }
+            action={
+              readOnly ? (
+                searchField
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  {hasUnsaved && (
+                    <InfoBadge tone="info" dot>
+                      {dirtyEntries.length} por guardar
+                    </InfoBadge>
+                  )}
+                  {zeroFillEntries.length > 0 && (
+                    <InfoBadge tone="warning" dot>
+                      {zeroFillEntries.length} sin conteo se guardará{zeroFillEntries.length === 1 ? "" : "n"} en 0
+                    </InfoBadge>
+                  )}
+                  <Button type="button" onClick={handleOpenConfirm} disabled={!canOpenConfirm} data-tour="inv-save">
+                    Guardar cambios
+                  </Button>
+                </div>
+              )
+            }
+          />
 
-      {!readOnly && (
-        <p className="flex items-start gap-1.5 px-1 text-xs text-muted-foreground">
-          <Info className="mt-px size-3.5 shrink-0" aria-hidden="true" />
-          <span>
-            <span className="hidden md:inline">
-              <kbd className="rounded border border-border bg-muted px-1 font-sans">Enter</kbd> pasa al siguiente producto.{" "}
-            </span>
-            ¿Llegó producto de planta? No lo sumes aquí: regístralo como Entrada en Movimientos.
-          </span>
-        </p>
-      )}
-
-      {isError ? (
-        <div className="rounded-xl border border-border bg-card p-4">
-          <ChartErrorState message={errorMessage} />
+          {!readOnly && (
+            <>
+              <div className="flex flex-col gap-3 rounded-xl bg-muted/40 p-3 lg:flex-row lg:items-center lg:justify-between">
+                <CountedAtField value={countedAt} onChange={setCountedAt} disabled={upsert.isPending} />
+                {searchField}
+              </div>
+              <p className="-mt-1 flex items-start gap-1.5 text-xs text-muted-foreground">
+                <Info className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  <span className="hidden md:inline">
+                    <kbd className="rounded border border-border bg-muted px-1 font-sans">Enter</kbd> pasa al siguiente producto.{" "}
+                  </span>
+                  ¿Llegó producto de planta? No lo sumes aquí: regístralo como Entrada en Movimientos.
+                </span>
+              </p>
+            </>
+          )}
         </div>
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={visibleItems}
-          getRowKey={(item) => item.productId}
-          getRowClassName={(item) => ((drafts[item.productId] ?? "").trim() !== "" ? "bg-primary/[0.04]" : undefined)}
-          isLoading={isLoading}
-          emptyMessage={appliedSearch ? `Ningún producto coincide con "${appliedSearch}".` : "Sin productos en el catálogo."}
-          itemLabel={{ singular: "producto", plural: "productos" }}
-          defaultPageSize={50}
-          filtersTourId="inv-search"
-          onFilteredRowsChange={onFilteredItemsChange}
-        />
-      )}
+
+        {isError ? (
+          <div className="border-t border-border p-4">
+            <ChartErrorState message={errorMessage} />
+          </div>
+        ) : (
+          <DataTable
+            columns={columns}
+            rows={visibleItems}
+            getRowKey={(item) => item.productId}
+            getRowClassName={(item) => ((drafts[item.productId] ?? "").trim() !== "" ? "bg-primary/[0.04]" : undefined)}
+            isLoading={isLoading}
+            emptyMessage={appliedSearch ? `Ningún producto coincide con "${appliedSearch}".` : "Sin productos en el catálogo."}
+            itemLabel={{ singular: "producto", plural: "productos" }}
+            defaultPageSize={50}
+            filtersTourId="inv-search"
+            onFilteredRowsChange={onFilteredItemsChange}
+            className="rounded-none border-0 border-t"
+          />
+        )}
+      </section>
 
       <ConfirmSaveDialog
         open={confirmOpen}
@@ -752,6 +776,6 @@ export function InventoryTable({
         upsert={upsert}
         onConfirm={handleConfirm}
       />
-    </div>
+    </>
   );
 }

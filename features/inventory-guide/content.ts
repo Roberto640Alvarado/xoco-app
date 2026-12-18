@@ -393,7 +393,7 @@ function staffSteps(role: "admin" | "finanzas"): Record<GuidePage, TourStep[]> {
       {
         target: '[data-tour="mov-pending"]',
         title: "Pendientes de todas las tiendas",
-        description: "Cambia a la vista de todo lo que espera tu confirmación, sin importar la tienda.",
+        description: "Arriba de la tabla cambias entre la tienda elegida y todo lo que espera tu confirmación, sin importar la tienda.",
         side: "bottom",
       },
       {
@@ -422,7 +422,7 @@ function staffSteps(role: "admin" | "finanzas"): Record<GuidePage, TourStep[]> {
       {
         target: '[data-tour="ledger-toolbar"]',
         title: "Filtros",
-        description: "Elige tienda, rango de fechas, producto y tipo. Exporta lo que ves a Excel.",
+        description: "Elige la tienda y el rango de fechas, y exporta lo que ves a Excel. Producto y tipo se filtran arriba de la tabla.",
         side: "bottom",
       },
       {
@@ -436,7 +436,7 @@ function staffSteps(role: "admin" | "finanzas"): Record<GuidePage, TourStep[]> {
     kardex: [
       WELCOME("kardex", role),
       { target: '[data-tour="kardex-filters"]', title: "Tienda y período", description: "Elige la tienda y el rango de fechas; el kardex se genera solo.", side: "bottom" },
-      { target: '[data-tour="kardex-download"]', title: "Descargar", description: "\"Descargar PDF\" arma el kardex listo para imprimir y firmar; \"Excel\" trae el resumen y el detalle en dos hojas.", side: "bottom" },
+      { target: '[data-tour="kardex-download"]', title: "Descargar", description: "\"PDF\" arma el kardex listo para imprimir y firmar; \"Excel\" trae el resumen y el detalle en dos hojas.", side: "bottom" },
       { target: '[data-tour="kardex-totals"]', title: "Totales", description: "Cuántos productos tuvieron movimiento y cuánto entró y salió (piezas y kg por separado).", side: "bottom" },
       { target: '[data-tour="kardex-list"]', title: "Cada producto", description: "Inicial → entradas, salidas y ajustes → final. Toca un producto para ver su kardex línea por línea con el saldo.", side: "top" },
     ],
@@ -519,7 +519,7 @@ const VENDEDOR_STEPS: Record<GuidePage, TourStep[]> = {
     {
       target: '[data-tour="ledger-toolbar"]',
       title: "Filtros",
-      description: "Filtra por rango de fechas, producto y tipo. Puedes exportar a Excel.",
+      description: "Elige el rango de fechas y exporta a Excel. Producto y tipo se filtran arriba de la tabla.",
       side: "bottom",
     },
     {
@@ -533,7 +533,7 @@ const VENDEDOR_STEPS: Record<GuidePage, TourStep[]> = {
   kardex: [
     WELCOME("kardex", "vendedor"),
     { target: '[data-tour="kardex-filters"]', title: "Tienda y período", description: "La tienda es la tuya. Elige el rango de fechas; por defecto, lo que va del mes.", side: "bottom" },
-    { target: '[data-tour="kardex-download"]', title: "Descargar", description: "\"Descargar PDF\" arma el kardex listo para imprimir y firmar; \"Excel\" trae el resumen y el detalle en dos hojas.", side: "bottom" },
+    { target: '[data-tour="kardex-download"]', title: "Descargar", description: "\"PDF\" arma el kardex listo para imprimir y firmar; \"Excel\" trae el resumen y el detalle en dos hojas.", side: "bottom" },
     { target: '[data-tour="kardex-totals"]', title: "Totales", description: "Cuántos productos tuvieron movimiento y cuánto entró y salió (piezas y kg por separado).", side: "bottom" },
     { target: '[data-tour="kardex-list"]', title: "Cada producto", description: "Inicial → entradas, salidas y ajustes → final. Toca un producto para ver su kardex línea por línea con el saldo.", side: "top" },
   ],

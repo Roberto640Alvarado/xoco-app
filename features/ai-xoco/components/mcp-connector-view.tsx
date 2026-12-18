@@ -8,6 +8,7 @@ import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { InfoBadge } from "@/design-system/components/info-badge";
 import { XocoAgent } from "./xoco-agent";
 import { ProviderIcon } from "./provider-icon";
+import { GeminiIcon } from "./gemini-icon";
 import { CopyButton } from "@/design-system/components/copy-button";
 import {
   CONNECT_STEPS,
@@ -41,8 +42,8 @@ const STATUS_BADGE: Record<Status, { tone: "success" | "danger" | "neutral" | "w
   unknown: { tone: "warning", label: "No se pudo verificar" },
 };
 
-// IA Xoco → Conector MCP (solo Super admin): cómo conectar Claude o
-// ChatGPT a los datos de Xoco, quién puede y qué pueden consultar.
+// IA Xoco → Conector MCP (solo Super admin): cómo conectar Claude, ChatGPT
+// o Gemini a los datos de Xoco, quién puede y qué pueden consultar.
 export function McpConnectorView() {
   const url = MCP_URL;
   const status = useConnectorStatus(url);
@@ -73,11 +74,16 @@ export function McpConnectorView() {
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <ProviderIcon provider="claude" className="size-[0.85em] text-[#e8a38a]" />
                 Claude
-              </span>{" "}
-              o{" "}
+              </span>
+              ,{" "}
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <ProviderIcon provider="openai" className="size-[0.85em]" />
                 ChatGPT
+              </span>{" "}
+              o{" "}
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <GeminiIcon className="size-[0.85em]" />
+                Gemini
               </span>
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-[#f1dcc7]/85">
@@ -109,6 +115,7 @@ export function McpConnectorView() {
               options={[
                 { value: "claude", label: "Claude", icon: <ProviderIcon provider="claude" className="size-3.5" /> },
                 { value: "chatgpt", label: "ChatGPT", icon: <ProviderIcon provider="openai" className="size-3.5" /> },
+                { value: "gemini", label: "Gemini", icon: <GeminiIcon className="size-3.5" /> },
               ]}
               className="self-start sm:self-auto"
             />
@@ -144,7 +151,7 @@ export function McpConnectorView() {
         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
           <CardHeading icon={UserCheck} title="Quién y cómo" description="Quién puede conectarlo y qué puede hacer." />
           {[
-            { icon: Users, title: "Super admin y Finanzas", text: "Cada persona lo conecta en su propia cuenta de Claude o ChatGPT." },
+            { icon: Users, title: "Super admin y Finanzas", text: "Cada persona lo conecta en su propia cuenta de Claude, ChatGPT o Gemini." },
             { icon: KeyRound, title: "Con su usuario del panel", text: "Entra con su correo y contraseña; si lo desactivas aquí, pierde el acceso al instante." },
             { icon: Lock, title: "Solo lectura", text: "No puede crear, cambiar ni borrar nada en el panel ni en Odoo." },
             { icon: ShieldCheck, title: "Cifra oficial", text: "Para ventas usa la Venta Mensual del panel, la misma que ve Finanzas." },

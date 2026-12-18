@@ -128,7 +128,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   },
 
   // Xoco IA (solo Super admin): el chat, el conector MCP para usar Xoco
-  // desde Claude/ChatGPT, las llaves de API y el gasto.
+  // desde Claude/ChatGPT/Gemini, las llaves de API y el gasto.
   {
     label: "Xoco IA",
     icon: XocoNavIcon,

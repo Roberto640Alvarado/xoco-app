@@ -4,6 +4,8 @@ export interface TodayHour {
   total: number;
   orders: number;
   lastWeekTotal: number;
+  /** Órdenes (visitas) a esa hora la semana pasada. Opcional mientras la API no lo mande. */
+  lastWeekOrders?: number;
 }
 
 export interface TodaySummary {
@@ -14,6 +16,12 @@ export interface TodaySummary {
   changePct: number | null;
   lastOrderTime: string | null;
   bestHour: number | null;
+  /** Visitas (órdenes) de la semana pasada hasta esta hora. */
+  lastWeekOrdersToNow?: number;
+  /** % de visitas contra la semana pasada a esta hora (null si fue 0). */
+  ordersChangePct?: number | null;
+  /** Hora con más visitas hoy. */
+  busiestHour?: number | null;
   byHour: TodayHour[];
 }
 

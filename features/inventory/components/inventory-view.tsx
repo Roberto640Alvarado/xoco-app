@@ -12,6 +12,8 @@ import { useAuthStore } from "@/store/auth-store";
 import { formatDateTime } from "@/lib/format";
 import { useInventoryItems } from "../hooks/use-inventory-items";
 import { InventoryTable } from "./inventory-table";
+import { InventoryKpis } from "./inventory-kpis";
+import { InventoryGuideBar } from "@/features/inventory-guide/components/inventory-guide-bar";
 import type { InventoryItem } from "../types/inventory.types";
 
 // Inventario inicial por tienda (primer tramo — ver plan-history):
@@ -60,6 +62,8 @@ export function InventoryView() {
       <SectionCard
         icon={Warehouse}
         title="Conteo"
+        singleLineControls
+        className="sm:flex-col sm:items-stretch xl:flex-row xl:items-center"
         description={
           isVendedor
             ? "Existencia de tu tienda por categoría, solo lectura."
@@ -96,13 +100,16 @@ export function InventoryView() {
             },
           ]}
         />
+        <InventoryGuideBar variant="inline" />
       </SectionCard>
 
       {posConfigId === undefined ? (
-        <div className="flex h-40 items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">
+        <div className="flex h-40 items-center justify-center rounded-2xl border border-border bg-card text-sm text-muted-foreground shadow-xs">
           {storesLoading ? "Cargando tiendas..." : "Selecciona una tienda para ver su inventario."}
         </div>
       ) : (
+        <>
+        <InventoryKpis items={items} isLoading={inventory.isLoading} isError={inventory.isError} />
         <InventoryTable
           posConfigId={posConfigId}
           storeName={selectedStore?.name}
@@ -113,6 +120,7 @@ export function InventoryView() {
           readOnly={readOnly}
           onFilteredItemsChange={setFilteredItems}
         />
+        </>
       )}
     </div>
   );

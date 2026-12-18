@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { BadgeCheck, CalendarDays, CheckCircle2, Clock, LayoutGrid, Lock, Mail, ShieldCheck, Store, Warehouse, XCircle, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CalendarDays, CheckCircle2, Clock, LayoutGrid, Lock, Mail, ShieldCheck, Store, UserRound, Warehouse, XCircle, type LucideIcon } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { CardHeading } from "@/design-system/components/card-heading";
+import { InfoBadge } from "@/design-system/components/info-badge";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 import type { AuthUser, UserRole } from "@/features/auth/types/auth.types";
@@ -78,10 +80,10 @@ function Detail({ icon: Icon, label, children, index }: { icon: LucideIcon; labe
       initial={reduce ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.15 + index * 0.06 }}
-      className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4"
+      className="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/30 p-3"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#b27a52]/12 text-[#7b4a30] dark:text-[#d0996c]">
-        <Icon className="h-5 w-5" aria-hidden="true" />
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+        <Icon className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0">
         <p className="text-xs font-medium text-muted-foreground">{label}</p>
@@ -115,12 +117,12 @@ export function ProfileView() {
   const created = user.createdAt ? new Date(user.createdAt) : null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {/* Portada */}
       <motion.section
         initial={reduce ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl border border-[#5a3421]/30 bg-gradient-to-br from-[#2a170e] via-[#3b2216] to-[#5a3421] p-6 text-[#fff8f0] sm:p-8"
+        className="relative overflow-hidden rounded-2xl border border-[#5a3421]/30 bg-gradient-to-br from-[#2a170e] via-[#3b2216] to-[#5a3421] p-5 text-[#fff8f0] shadow-sm sm:p-7"
       >
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#e6c77c]/10 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-[#b27a52]/20 blur-3xl" />
@@ -167,8 +169,8 @@ export function ProfileView() {
       </motion.section>
 
       {/* Datos de la cuenta */}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold text-foreground">Tu cuenta</h2>
+      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+        <CardHeading icon={UserRound} title="Tu cuenta" description="Tus datos de acceso al panel." />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <Detail icon={Mail} label="Correo" index={0}>
             {user.email}
@@ -213,14 +215,24 @@ export function ProfileView() {
 
       {/* Pantallas */}
       {modules.allowed.length + modules.blocked.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
-              <LayoutGrid className="h-4 w-4 text-[#b27a52]" aria-hidden="true" />
-              Pantallas que puedes usar
-            </h2>
-            <p className="text-sm text-muted-foreground">Según tu rol y lo que el Admin configuró en Permisos.</p>
-          </div>
+        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+          <CardHeading
+            icon={LayoutGrid}
+            title="Pantallas que puedes usar"
+            description="Según tu rol y lo que el Admin configuró en Permisos."
+            action={
+              <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+                <InfoBadge tone="success" dot>
+                  {modules.allowed.length} con acceso
+                </InfoBadge>
+                {modules.blocked.length > 0 && (
+                  <InfoBadge tone="neutral" dot>
+                    {modules.blocked.length} bloqueada{modules.blocked.length === 1 ? "" : "s"}
+                  </InfoBadge>
+                )}
+              </div>
+            }
+          />
           <div className="flex flex-wrap gap-2">
             {modules.allowed.map((key, index) => (
               <motion.span

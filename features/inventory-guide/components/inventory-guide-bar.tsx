@@ -6,6 +6,7 @@ import { cn } from "cn";
 import { InfoBadge } from "@/design-system/components/info-badge";
 import { ROLE_TONE, RolePermissions } from "@/features/page-guide/components/role-permissions";
 import { TourGuideCard } from "@/design-system/components/tour-guide-card";
+import { TourGuideActions } from "@/design-system/components/tour-guide-actions";
 import {
   Dialog,
   DialogContent,
@@ -37,7 +38,11 @@ function pageFromPath(pathname: string): GuidePage {
   return "conteo";
 }
 
-const PAGE_ORDER: GuidePage[] = ["conteo", "solicitudes", "movimientos", "registro", "kardex"];
+// Pantallas que ya llevan los íconos en su encabezado (variant="inline"):
+// en ellas la card del layout no se muestra.
+const INLINE_PAGES: GuidePage[] = ["conteo", "solicitudes", "movimientos", "registro", "kardex", "recetas"];
+
+const PAGE_ORDER: GuidePage[] = ["conteo", "solicitudes", "movimientos", "registro", "kardex", "recetas"];
 // Planta solo tiene Solicitudes.
 const PLANTA_PAGES: GuidePage[] = ["solicitudes"];
 
@@ -46,8 +51,10 @@ const PLANTA_PAGES: GuidePage[] = ["solicitudes"];
 // "Iniciar tour" lanza el recorrido de la pantalla actual y el botón ⓘ abre
 // un modal con el flujo completo, qué hace cada pantalla y qué puede (y qué
 // no) hacer el rol de quien mira. El contenido depende del rol: Admin,
-// Finanzas, Vendedor o Planta. No se muestra en Conteo.
-export function InventoryGuideBar() {
+// Finanzas, Vendedor o Planta. Con variant="inline" quedan solo los dos
+// íconos (brújula y ⓘ) para ponerlos en la fila de controles del
+// encabezado, como en Conteo y Solicitudes (ahí no se muestra la card).
+export function InventoryGuideBar({ variant = "card" }: { variant?: "card" | "inline" }) {
   const pathname = usePathname();
   const user = useAuthStore((state) => state.user);
   const role = guideRoleFor(user?.role);
@@ -55,26 +62,33 @@ export function InventoryGuideBar() {
   const [open, setOpen] = useState(false);
   const { start, seen } = useInventoryTour(page, role, user?.email);
 
-  // Conteo no lleva el tour: su propia guía de pasos (HelpSteps en
-  // InventoryTable) ya explica cómo se llena.
-  if (!user || page === "conteo") return null;
+  if (!user || (variant === "card" && INLINE_PAGES.includes(page))) return null;
   const flow = FLOW[role];
   const permissions = PERMISSIONS[role];
   const pages = role === "admin" ? [...PAGE_ORDER, "recetas" as GuidePage, "habilitacion" as GuidePage] : role === "planta" ? PLANTA_PAGES : PAGE_ORDER;
 
   return (
     <>
-      <TourGuideCard
-        badge={
-          <InfoBadge tone={ROLE_TONE[role]} size="sm">
-            {ROLE_LABEL[role]}
-          </InfoBadge>
-        }
-        onStart={() => void start()}
-        showNewDot={!seen}
-        onInfo={() => setOpen(true)}
-        infoLabel="Cómo funciona Inventario"
-      />
+      {variant === "inline" ? (
+        <TourGuideActions
+          onStart={() => void start()}
+          showNewDot={!seen}
+          onInfo={() => setOpen(true)}
+          infoLabel="Cómo funciona Inventario"
+        />
+      ) : (
+        <TourGuideCard
+          badge={
+            <InfoBadge tone={ROLE_TONE[role]} size="sm">
+              {ROLE_LABEL[role]}
+            </InfoBadge>
+          }
+          onStart={() => void start()}
+          showNewDot={!seen}
+          onInfo={() => setOpen(true)}
+          infoLabel="Cómo funciona Inventario"
+        />
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">

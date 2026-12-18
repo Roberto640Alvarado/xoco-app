@@ -14,6 +14,7 @@ import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { DateTimePicker, toLocalDateTime } from "@/design-system/components/date-time-picker";
 import { QuantityStepper } from "@/design-system/components/quantity-stepper";
 import { ProductPicker, type ProductPickerItem } from "@/design-system/components/product-picker";
+import { ProductFilterSelect } from "@/design-system/components/product-filter-select";
 import { ProgressSteps } from "@/design-system/components/progress-steps";
 import { DeliveryTruck } from "@/design-system/components/delivery-truck";
 import { HelpSteps } from "@/design-system/components/help-steps";
@@ -331,6 +332,7 @@ function QuantitySpecimen() {
         <QuantityStepper value={kilos} onChange={setKilos} step={0.5} suffix="kg" ariaLabel="Kilos de ejemplo" />
       </Specimen>
       <ProductPickerSpecimen />
+      <ProductFilterSpecimen />
     </>
   );
 }
@@ -350,6 +352,15 @@ function ProductPickerSpecimen() {
   return (
     <Specimen label="ProductPicker: buscador + filtro por categoría (Registrar movimiento)">
       <ProductPicker items={DEMO_PRODUCTS} value={productId} onChange={setProductId} ariaLabel="Producto de ejemplo" className="max-w-md" />
+    </Specimen>
+  );
+}
+
+function ProductFilterSpecimen() {
+  const [productId, setProductId] = useState<number | undefined>(undefined);
+  return (
+    <Specimen label="ProductFilterSelect: filtro por producto con nombres largos (Inventario › Registro)">
+      <ProductFilterSelect options={DEMO_PRODUCTS} value={productId} onChange={setProductId} />
     </Specimen>
   );
 }

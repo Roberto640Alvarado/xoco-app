@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, ChefHat, Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, ChefHat, Copy, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StoreSelect } from "@/components/filters/store-select";
 import { formatDateTime, formatKg } from "@/lib/format";
 import { SectionCard } from "@/design-system/components/section-card";
+import { CardHeading } from "@/design-system/components/card-heading";
+import { InventoryGuideBar } from "@/features/inventory-guide/components/inventory-guide-bar";
 import { useStores } from "@/features/sales/hooks/use-stores";
 import { useCopyRecipes, useDeleteRecipe, useRecipeCatalog, useRecipes } from "../hooks/use-recipes";
 import { RecipeEditorDialog } from "./recipe-editor-dialog";
@@ -52,6 +54,7 @@ export function RecipesView() {
         description="Qué descuenta cada producto vendido, por tienda."
         tourId="recipes-header"
         singleLineControls
+        className="sm:flex-col sm:items-stretch xl:flex-row xl:items-center"
       >
         <StoreSelect stores={stores} isLoading={storesLoading} value={posConfigId} onChange={setPosConfigId} hideAllStoresOption />
         <Button type="button" variant="outline" onClick={() => setCopyOpen(true)} disabled={posConfigId === undefined || otherStores.length === 0}>
@@ -62,10 +65,13 @@ export function RecipesView() {
           <Plus className="size-4" aria-hidden="true" />
           Nueva receta
         </Button>
+        <InventoryGuideBar variant="inline" />
       </SectionCard>
 
       {recipes.isError ? (
-        <ChartErrorState message={recipes.error?.message} />
+        <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
+          <ChartErrorState message={recipes.error?.message} />
+        </div>
       ) : recipes.isLoading || posConfigId === undefined ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }, (_, index) => (
@@ -73,7 +79,7 @@ export function RecipesView() {
           ))}
         </div>
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-8 text-center shadow-xs">
           <ChefHat className="size-10 text-primary" aria-hidden="true" />
           <div className="flex max-w-lg flex-col gap-1">
             <p className="text-lg font-semibold text-foreground">{storeName} todavía no tiene recetas</p>
@@ -101,10 +107,12 @@ export function RecipesView() {
           </div>
         </div>
       ) : (
-        <>
-          <p className="text-sm text-muted-foreground">
-            {list.length} receta{list.length === 1 ? "" : "s"} en {storeName}. Cada venta de estos productos descuenta sus ingredientes.
-          </p>
+        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+          <CardHeading
+            icon={ListChecks}
+            title={`Recetas de ${storeName}`}
+            description={`${list.length} producto${list.length === 1 ? "" : "s"} con receta. Cada venta descuenta sus ingredientes en vez del producto.`}
+          />
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-tour="recipes-list">
             {list.map((recipe, index) => (
               <motion.article
@@ -112,7 +120,7 @@ export function RecipesView() {
                 initial={reduce ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, delay: Math.min(index, 8) * 0.04, ease: "easeOut" }}
-                className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs"
+                className="flex flex-col gap-3 rounded-xl border border-border bg-muted/20 p-4"
               >
                 <div className="flex items-start gap-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -150,7 +158,7 @@ export function RecipesView() {
               </motion.article>
             ))}
           </div>
-        </>
+        </section>
       )}
 
       {posConfigId !== undefined && (

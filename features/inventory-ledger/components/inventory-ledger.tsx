@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowDownToLine, ArrowRightLeft, ClipboardCheck, Cookie, Gift, PackageX, ShoppingCart } from "lucide-react";
+import { ArrowDownToLine, ArrowRightLeft, ClipboardCheck, Cookie, Gift, ListOrdered, PackageX, ShoppingCart } from "lucide-react";
 import { cn } from "cn";
-import { SectionCard } from "@/design-system/components/section-card";
+import { CardHeading } from "@/design-system/components/card-heading";
+import { ProductFilterSelect } from "@/design-system/components/product-filter-select";
+import { InventoryGuideBar } from "@/features/inventory-guide/components/inventory-guide-bar";
+import { LedgerHeader } from "./ledger-header";
 import { DateRangeFilter, type DateRangeValue } from "@/components/filters/date-range-filter";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { InfoHint } from "@/features/inventory-guide/components/info-hint";
@@ -75,7 +78,6 @@ export function InventoryLedger({ posConfigId, storeName, leading }: InventoryLe
   // Lo que queda tras los filtros de columna de la tabla (todas las páginas).
   const [filteredEntries, setFilteredEntries] = useState<InventoryLedgerEntry[]>([]);
 
-  const productLabel = (raw: string) => items?.find((item) => String(item.productId) === raw)?.productName ?? raw;
 
   const typeOptions = (Object.keys(TYPE_LABEL) as InventoryLedgerEntryType[]).map((key) => ({
     value: TYPE_LABEL[key],
@@ -168,41 +170,9 @@ export function InventoryLedger({ posConfigId, storeName, leading }: InventoryLe
 
   return (
     <div className="flex flex-col gap-4">
-      <SectionCard controlsOnly tourId="ledger-toolbar">
+      <LedgerHeader>
         {leading}
         <DateRangeFilter value={range} onChange={setRange} />
-        <Select
-          value={productId ? String(productId) : ALL}
-          onValueChange={(next) => setProductId(next === ALL ? undefined : Number(next))}
-        >
-          <SelectTrigger className="w-full gap-2 sm:w-[220px]">
-            <SelectValue>{(raw: string) => (raw === ALL ? "Todos los productos" : productLabel(raw))}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Todos los productos</SelectItem>
-            {items?.map((item) => (
-              <SelectItem key={item.productId} value={String(item.productId)}>
-                {item.productName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={type ?? ALL}
-          onValueChange={(next) => setType(next === ALL ? undefined : (next as InventoryLedgerEntryType))}
-        >
-          <SelectTrigger className="w-full gap-2 sm:w-[160px]">
-            <SelectValue>{(raw: string) => (raw === ALL ? "Todos los tipos" : TYPE_LABEL[raw as InventoryLedgerEntryType])}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Todos los tipos</SelectItem>
-            {(Object.keys(TYPE_LABEL) as InventoryLedgerEntryType[]).map((key) => (
-              <SelectItem key={key} value={key}>
-                {TYPE_LABEL[key]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
         <ExportExcelButton
           filename={`registro-inventario${storeName ? `-${storeName}` : ""}`}
           disabled={ledger.isLoading || filteredEntries.length === 0}
@@ -221,22 +191,59 @@ export function InventoryLedger({ posConfigId, storeName, leading }: InventoryLe
             },
           ]}
         />
-      </SectionCard>
+        <InventoryGuideBar variant="inline" />
+      </LedgerHeader>
 
-      {ledger.isError ? (
-        <ChartErrorState message={ledger.error?.message} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={entries}
-          getRowKey={(entry) => entry.id}
-          isLoading={ledger.isLoading}
-          emptyMessage="No hay movimientos en este rango."
-          itemLabel={{ singular: "registro", plural: "registros" }}
-          tourId="ledger-table"
-          onFilteredRowsChange={setFilteredEntries}
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+        <CardHeading
+          icon={ListOrdered}
+          title={`Línea de tiempo${storeName ? ` de ${storeName}` : ""}`}
+          description="Ventas, movimientos y conteos con fecha y hora, lo más reciente primero."
+          className="p-4 sm:p-5"
+          action={
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <ProductFilterSelect
+                options={(items ?? []).map((item) => ({ id: item.productId, name: item.productName, category: item.categoryName }))}
+                value={productId}
+                onChange={setProductId}
+              />
+              <Select
+                value={type ?? ALL}
+                onValueChange={(next) => setType(next === ALL ? undefined : (next as InventoryLedgerEntryType))}
+              >
+                <SelectTrigger className="w-full gap-2 sm:w-[160px]">
+                  <SelectValue>{(raw: string) => (raw === ALL ? "Todos los tipos" : TYPE_LABEL[raw as InventoryLedgerEntryType])}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>Todos los tipos</SelectItem>
+                  {(Object.keys(TYPE_LABEL) as InventoryLedgerEntryType[]).map((key) => (
+                    <SelectItem key={key} value={key}>
+                      {TYPE_LABEL[key]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          }
         />
-      )}
+        {ledger.isError ? (
+          <div className="border-t border-border p-4">
+            <ChartErrorState message={ledger.error?.message} />
+          </div>
+        ) : (
+          <DataTable
+            columns={columns}
+            rows={entries}
+            getRowKey={(entry) => entry.id}
+            isLoading={ledger.isLoading}
+            emptyMessage="No hay movimientos en este rango."
+            itemLabel={{ singular: "registro", plural: "registros" }}
+            tourId="ledger-table"
+            onFilteredRowsChange={setFilteredEntries}
+            className="rounded-none border-0 border-t"
+          />
+        )}
+      </section>
     </div>
   );
 }

@@ -19,21 +19,21 @@ const TODAY = PERIOD_A_COLOR;
 const ALL = "todas";
 const LAST_WEEK = PERIOD_B_COLOR;
 
-function hourLabel(hour: number): string {
+export function hourLabel(hour: number): string {
   if (hour === 0) return "12 a.m.";
   if (hour === 12) return "12 m.";
   return hour < 12 ? `${hour} a.m.` : `${hour - 12} p.m.`;
 }
 
 /** Horas a mostrar: de la primera con ventas (o 8 a.m.) a la última / la hora actual (o 8 p.m.). */
-function visibleHours(byHour: TodayHour[], currentHour: number): TodayHour[] {
-  const active = byHour.filter((slot) => slot.total > 0 || slot.lastWeekTotal > 0).map((slot) => slot.hour);
+export function visibleHours(byHour: TodayHour[], currentHour: number): TodayHour[] {
+  const active = byHour.filter((slot) => slot.total > 0 || slot.lastWeekTotal > 0 || slot.orders > 0 || (slot.lastWeekOrders ?? 0) > 0).map((slot) => slot.hour);
   const from = Math.min(8, ...active);
   const to = Math.max(20, currentHour, ...active);
   return byHour.filter((slot) => slot.hour >= from && slot.hour <= to);
 }
 
-function Change({ value, compact = false }: { value: number | null; compact?: boolean }) {
+export function Change({ value, compact = false }: { value: number | null; compact?: boolean }) {
   if (value === null) return <span className="text-xs text-muted-foreground">{compact ? "—" : "Sin datos de la semana pasada"}</span>;
   const up = value >= 0;
   const Icon = up ? TrendingUp : TrendingDown;
@@ -111,12 +111,12 @@ function Legend() {
   );
 }
 
-function weekdayOf(date?: string): string {
+export function weekdayOf(date?: string): string {
   return date ? new Intl.DateTimeFormat("es-SV", { weekday: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)) : "";
 }
 
-function Header({ asOf, lastWeekDate, refetch, fetching }: { asOf?: string; lastWeekDate?: string; refetch: () => void; fetching: boolean }) {
-  const weekday = weekdayOf(lastWeekDate);
+/** Encabezado de una sección en vivo del Inicio: punto verde, título, frase y "Se actualiza cada 2 min". */
+export function LiveHeader({ title, description, refetch, fetching }: { title: string; description: string; refetch: () => void; fetching: boolean }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-2">
       <div>
@@ -125,11 +125,9 @@ function Header({ asOf, lastWeekDate, refetch, fetching }: { asOf?: string; last
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
           </span>
-          Ventas de hoy
+          {title}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Venta de caja hasta las {asOf ?? "…"}, contra el {weekday} pasado a la misma hora.
-        </p>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       <button
         type="button"
@@ -140,6 +138,17 @@ function Header({ asOf, lastWeekDate, refetch, fetching }: { asOf?: string; last
         Se actualiza cada 2 min
       </button>
     </div>
+  );
+}
+
+function Header({ asOf, lastWeekDate, refetch, fetching }: { asOf?: string; lastWeekDate?: string; refetch: () => void; fetching: boolean }) {
+  return (
+    <LiveHeader
+      title="Ventas de hoy"
+      description={`Venta de caja hasta las ${asOf ?? "…"}, contra el ${weekdayOf(lastWeekDate)} pasado a la misma hora.`}
+      refetch={refetch}
+      fetching={fetching}
+    />
   );
 }
 
@@ -234,15 +243,15 @@ function StoreCard({
   );
 }
 
-function ErrorBox({ error }: { error: unknown }) {
+export function ErrorBox({ error, fallback = "No se pudieron cargar las ventas de hoy." }: { error: unknown; fallback?: string }) {
   return (
     <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-      {(error as ApiError)?.message ?? "No se pudieron cargar las ventas de hoy."}
+      {(error as ApiError)?.message ?? fallback}
     </p>
   );
 }
 
-function LoadingBlock({ stores = false }: { stores?: boolean }) {
+export function LoadingBlock({ stores = false }: { stores?: boolean }) {
   return (
     <div className="flex flex-col gap-3" aria-busy="true">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -275,7 +284,7 @@ export function TodaySalesAllStores() {
   const selectedStore = data?.stores.find((store) => String(store.posConfigId) === chartStore);
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-4 rounded-3xl border border-border bg-muted/30 p-4 sm:p-5 dark:bg-muted/15">
       <Header asOf={data?.asOf} lastWeekDate={data?.lastWeekDate} refetch={() => void refetch()} fetching={isFetching} />
       {isError ? (
         <ErrorBox error={error} />
@@ -339,7 +348,7 @@ export function TodaySalesMyStore() {
   const store = data?.stores[0];
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-4 rounded-3xl border border-border bg-muted/30 p-4 sm:p-5 dark:bg-muted/15">
       <Header asOf={data?.asOf} lastWeekDate={data?.lastWeekDate} refetch={() => void refetch()} fetching={isFetching} />
       {isError ? (
         <ErrorBox error={error} />
