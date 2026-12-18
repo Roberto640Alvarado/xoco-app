@@ -1,27 +1,20 @@
 "use client";
 
+import { useMemo } from "react";
+import { Store } from "lucide-react";
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { formatCurrency, formatLongDate, formatShortDate } from "@/lib/format";
-import { averageTicketOf } from "../types/ticket-diario.types";
-import type { StoreDailyTicketSeries } from "../types/ticket-diario.types";
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
 import { ChartSkeleton } from "@/components/ui/chart-skeleton";
-
-const LINE_COLORS = [
-  "var(--color-chart-1)",
-  "var(--color-chart-2)",
-  "var(--color-chart-3)",
-  "var(--color-chart-4)",
-  "var(--color-chart-5)",
-];
+import { STORE_COLORS } from "@/lib/chart-colors";
+import { formatCurrency, formatLongDate, formatShortDate } from "@/lib/format";
+import { averageTicketOf, type StoreDailyTicketSeries } from "../types/ticket-diario.types";
 
 interface MergedRow {
   date: string;
@@ -43,108 +36,82 @@ function mergeByDate(series: StoreDailyTicketSeries[]): MergedRow[] {
   });
 }
 
-// Definido fuera del componente — recharts clona este elemento inyectando
-// active/payload/label, mismo motivo que el resto de los tooltips de la
-// app (evita react-hooks/static-components).
-function MultiStoreTooltip({
-  active,
-  payload,
-  label,
-}: {
-  active?: boolean;
-  payload?: { name?: string; value?: number | null; color?: string; dataKey?: string }[];
-  label?: string;
-}) {
-  if (!active || !payload?.length) return null;
-
-  return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 text-sm shadow-md">
-      <p className="font-medium text-foreground">{label ? formatLongDate(label) : ""}</p>
-      {payload.map((entry) => (
-        <p key={entry.dataKey} className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
-          <span
-            className="inline-block h-2 w-2 rounded-full"
-            style={{ background: entry.color }}
-            aria-hidden="true"
-          />
-          {entry.name}: {entry.value != null ? formatCurrency(entry.value) : "sin órdenes"}
-        </p>
-      ))}
-    </div>
-  );
-}
-
 interface StoreDailyTicketChartProps {
   series: StoreDailyTicketSeries[];
   isLoading: boolean;
   monthLabel: string;
 }
 
-// Ticket promedio diario del mes ancla, una línea por tienda — mismo
-// diseño que StoreDailyTrafficChart/StoreDailySalesChart, con la razón
-// venta/órdenes de cada día. Siempre TODAS las tiendas activas, sin
-// importar el filtro de tienda de la página.
+/** Ticket promedio diario del mes elegido, una línea por tienda (siempre todas), con el ChartContainer de shadcn. */
 export function StoreDailyTicketChart({ series, isLoading, monthLabel }: StoreDailyTicketChartProps) {
   const hasData = series.some((s) => s.points.some((p) => p.orderCount > 0));
-  const rows = mergeByDate(series);
+  const rows = useMemo(() => mergeByDate(series), [series]);
+  const chartConfig = useMemo<ChartConfig>(
+    () => Object.fromEntries(series.map(({ store }, index) => [seriesKeyFor(store.id), { label: store.name, color: STORE_COLORS[index % STORE_COLORS.length] }])),
+    [series],
+  );
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <h2 className="text-sm font-medium text-foreground">Comportamiento del ticket promedio por tienda</h2>
-      <p className="mt-0.5 text-xs capitalize text-muted-foreground">{monthLabel}</p>
+    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+          <Store className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-foreground">Ticket promedio por tienda</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Ticket de cada día de cada tienda en <span className="capitalize">{monthLabel}</span>.
+          </p>
+        </div>
+      </div>
 
       {isLoading ? (
-        <ChartSkeleton height={288} />
+        <ChartSkeleton height={300} />
       ) : !hasData ? (
-        <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">
-          Sin órdenes en el mes seleccionado.
-        </div>
+        <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">Sin órdenes en el mes seleccionado.</div>
       ) : (
-        <ResponsiveContainer width="100%" height={300} className="mt-2">
-          <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey="date"
-              tickFormatter={(value: string) => formatShortDate(value)}
-              axisLine={false}
-              tickLine={false}
-              stroke="var(--muted-foreground)"
-              fontSize={12}
-              minTickGap={20}
+        <ChartContainer config={chartConfig} className="aspect-auto h-[300px] w-full">
+          <LineChart data={rows} margin={{ top: 8, left: 0, right: 8 }}>
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={10} minTickGap={20} tickFormatter={(value: string) => formatShortDate(value)} />
+            <YAxis tickLine={false} axisLine={false} tickMargin={8} width={56} tickFormatter={formatCurrency} domain={["auto", "auto"]} />
+            <ChartTooltip
+              cursor
+              content={
+                <ChartTooltipContent
+                  indicator="line"
+                  labelFormatter={(_, payload) => {
+                    const date = payload?.[0]?.payload?.date as string | undefined;
+                    return date ? formatLongDate(date) : "";
+                  }}
+                  formatter={(value, name) => (
+                    <div className="flex w-full items-center justify-between gap-4">
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="size-2.5 rounded-[2px]" style={{ background: `var(--color-${String(name)})` }} aria-hidden="true" />
+                        {chartConfig[String(name)]?.label}
+                      </span>
+                      <span className="font-mono font-medium tabular-nums text-foreground">{value == null ? "—" : formatCurrency(Number(value))}</span>
+                    </div>
+                  )}
+                />
+              }
             />
-            <YAxis
-              tickFormatter={(value: number) => formatCurrency(value)}
-              axisLine={false}
-              tickLine={false}
-              stroke="var(--muted-foreground)"
-              fontSize={12}
-              width={56}
-            />
-            <Tooltip content={<MultiStoreTooltip />} cursor={{ stroke: "var(--border)", strokeWidth: 1 }} />
-            <Legend
-              verticalAlign="top"
-              align="left"
-              height={32}
-              iconType="circle"
-              iconSize={8}
-              formatter={(value: string) => <span className="text-xs text-muted-foreground">{value}</span>}
-            />
-            {series.map(({ store }, index) => (
+            <ChartLegend content={<ChartLegendContent />} verticalAlign="top" />
+            {series.map(({ store }) => (
               <Line
                 key={store.id}
-                type="monotone"
                 dataKey={seriesKeyFor(store.id)}
-                name={store.name}
-                stroke={LINE_COLORS[index % LINE_COLORS.length]}
+                type="monotone"
+                stroke={`var(--color-${seriesKeyFor(store.id)})`}
                 strokeWidth={2}
                 dot={false}
-                connectNulls
-                activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
+                activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }}
+                connectNulls={false}
               />
             ))}
           </LineChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       )}
-    </div>
+    </section>
   );
 }

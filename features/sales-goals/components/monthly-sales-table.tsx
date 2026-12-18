@@ -2,49 +2,21 @@
 
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { StatTile } from "@/components/ui/stat-tile";
-import { Settings2, Target } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { currentMonthRef, monthLabel as formatMonthLabel, monthName, nextMonthOf, previousMonthOf, isSameMonth } from "@/lib/month";
 import { useSalesGoalsSummary } from "../hooks/use-sales-goals-summary";
 import { SalesGoalPercentModal } from "./sales-goal-percent-modal";
-import { SalesReachChart } from "./sales-reach-chart";
-import { formatCurrency, formatPercent } from "@/lib/format";
+import { GoalReachChart } from "@/components/charts/goal-reach-chart";
+import { formatCurrencyCompact } from "@/lib/format";
 import type { SalesGoalSummaryItem } from "../types/sales-goals.types";
-import { TableSkeletonRows } from "@/components/ui/table-skeleton";
+import { daysLeftIncludingToday, totalSalesGoals } from "../lib/sales-goals-totals";
+import { MonthlySalesKpis } from "./monthly-sales-kpis";
+import { MonthlySalesStoreTable } from "./monthly-sales-store-table";
 
 const EMPTY_ITEMS: SalesGoalSummaryItem[] = [];
-
-function sumOrNull(values: Array<number | null>): number | null {
-  if (values.some((v) => v == null)) return null;
-  return values.reduce<number>((sum, v) => sum + (v ?? 0), 0);
-}
-
-function divideOrNull(numerator: number | null, denominator: number | null): number | null {
-  if (numerator == null || !denominator) return null;
-  return numerator / denominator;
-}
-
-interface SalesGoalRowCellsProps {
-  item: Pick<SalesGoalSummaryItem, "actualRevenue" | "targetRevenue" | "reachPercent" | "pendingValue">;
-}
-
-function SalesGoalRowCells({ item }: SalesGoalRowCellsProps) {
-  return (
-    <>
-      <td className="py-3 pr-4 text-sm text-foreground">{formatCurrency(item.actualRevenue)}</td>
-      <td className="py-3 pr-4 text-sm text-foreground">
-        {item.targetRevenue != null ? formatCurrency(item.targetRevenue) : "—"}
-      </td>
-      <td className="py-3 pr-4 text-sm text-foreground">{formatPercent(item.reachPercent)}</td>
-      <td className="py-3 text-sm text-foreground">
-        {item.pendingValue != null ? formatCurrency(item.pendingValue) : "—"}
-      </td>
-    </>
-  );
-}
 
 // Tabla del módulo "Venta Mensual": réplica de la hoja de venta del Excel
 // original (ver plan-history) — [Mes] / Meta / Alcance / Valor Pendiente.
@@ -71,21 +43,12 @@ export function MonthlySalesTable() {
     setAnchor((current) => nextMonthOf(current));
   }
 
-  const totals = useMemo(() => {
-    const totalActual = items.reduce((sum, item) => sum + item.actualRevenue, 0);
-    const totalTarget = sumOrNull(items.map((item) => item.targetRevenue));
-    const totalPending = sumOrNull(items.map((item) => item.pendingValue));
-    return {
-      actualRevenue: totalActual,
-      targetRevenue: totalTarget,
-      reachPercent: divideOrNull(totalActual, totalTarget),
-      pendingValue: totalPending,
-    };
-  }, [items]);
+  const totals = useMemo(() => totalSalesGoals(items), [items]);
+  const daysLeft = daysLeftIncludingToday(anchor, now, isSameMonth(anchor, currentMonth));
 
   return (
-    <div className="flex flex-col gap-4">
-      <ReportHeader page="venta-mensual">
+    <div className="flex flex-col gap-6">
+      <ReportHeader page="venta-mensual" guide="inline">
         <MonthNavigator
           label={formatMonthLabel(anchor)}
           onPrevious={goToPreviousMonth}
@@ -123,62 +86,27 @@ export function MonthlySalesTable() {
         />
       </ReportHeader>
 
-      <div className="rounded-xl border border-border bg-card p-4">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th className="pb-2 pr-4 font-normal">Tienda</th>
-                <th className="pb-2 pr-4 font-normal">{monthColumnLabel}</th>
-                <th className="pb-2 pr-4 font-normal">Meta</th>
-                <th className="pb-2 pr-4 font-normal">Alcance</th>
-                <th className="pb-2 font-normal">Valor Pendiente</th>
-              </tr>
-            </thead>
-            <tbody>
-              {summary.isLoading ? (
-                <TableSkeletonRows rows={4} columns={5} />
-              ) : summary.isError ? (
-                <tr>
-                  <td colSpan={5} className="py-4 text-center text-sm text-destructive">
-                    No se pudo cargar la venta mensual{summary.error?.message ? `: ${summary.error.message}` : "."}
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-4 text-center text-sm text-muted-foreground">
-                    Sin tiendas activas.
-                  </td>
-                </tr>
-              ) : (
-                <>
-                  {items.map((item) => (
-                    <tr key={item.posConfigId} className="border-b border-border">
-                      <td className="py-3 pr-4 text-sm font-medium text-foreground">{item.storeName}</td>
-                      <SalesGoalRowCells item={item} />
-                    </tr>
-                  ))}
-                  <tr className="font-semibold text-foreground">
-                    <td className="pt-3 pr-4 text-sm">Total Mensual</td>
-                    <SalesGoalRowCells item={totals} />
-                  </tr>
-                </>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <MonthlySalesKpis totals={totals} daysLeft={daysLeft} isLoading={summary.isLoading} isError={summary.isError} />
 
-      <div className="max-w-xs">
-        <StatTile
-          icon={Target}
-          label="Cumplimiento hasta la fecha"
-          value={formatPercent(totals.reachPercent)}
-          isLoading={summary.isLoading}
-        />
-      </div>
+      <GoalReachChart
+        rows={items.map((item) => ({ key: item.posConfigId, storeName: item.storeName, actual: item.actualRevenue, target: item.targetRevenue, reachPercent: item.reachPercent }))}
+        isLoading={summary.isLoading}
+        emptyLabel="Sin tiendas activas."
+        title="Alcance de meta por tienda"
+        description="Venta a la fecha contra la meta del mes de cada tienda."
+        actualLabel="Venta a la fecha"
+        targetLabel="Meta"
+        formatValue={formatCurrencyCompact}
+      />
 
-      <SalesReachChart items={items} isLoading={summary.isLoading} emptyLabel="Sin tiendas activas." />
+      <MonthlySalesStoreTable
+        items={items}
+        totals={totals}
+        monthColumnLabel={monthColumnLabel}
+        monthLabel={formatMonthLabel(anchor)}
+        isLoading={summary.isLoading}
+        errorMessage={summary.isError ? (summary.error?.message ?? "error desconocido") : null}
+      />
 
       <SalesGoalPercentModal
         open={isModalOpen}

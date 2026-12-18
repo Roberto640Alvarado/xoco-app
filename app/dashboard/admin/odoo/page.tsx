@@ -53,7 +53,7 @@ export default function OdooConfigPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ReportHeader page="admin-odoo">
+      <ReportHeader page="admin-odoo" guide="inline">
         <Button type="button" onClick={() => setModalOpen(true)}>
           <KeyRound aria-hidden="true" />
           Agregar API key

@@ -1,10 +1,20 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatCurrency, formatCurrencyCompact } from "@/lib/format";
-import type { WholesaleGoalSummaryItem } from "../types/wholesale-goals.types";
+import { ChartColumnBig } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
 import { ChartSkeleton } from "@/components/ui/chart-skeleton";
 import { ChartErrorState } from "@/components/ui/chart-error-state";
+import { PERIOD_A_COLOR, PERIOD_B_COLOR } from "@/lib/chart-colors";
+import { formatCurrency, formatCurrencyCompact } from "@/lib/format";
+import type { WholesaleGoalSummaryItem } from "../types/wholesale-goals.types";
 
 interface ComparisonRow {
   clientKey: string;
@@ -13,10 +23,7 @@ interface ComparisonRow {
   previous: number;
 }
 
-function mergeByClient(
-  currentItems: WholesaleGoalSummaryItem[],
-  previousItems: WholesaleGoalSummaryItem[]
-): ComparisonRow[] {
+function mergeByClient(currentItems: WholesaleGoalSummaryItem[], previousItems: WholesaleGoalSummaryItem[]): ComparisonRow[] {
   const previousByKey = new Map(previousItems.map((item) => [item.clientKey, item.actualRevenue]));
   return currentItems.map((item) => ({
     clientKey: item.clientKey,
@@ -26,48 +33,7 @@ function mergeByClient(
   }));
 }
 
-// Definido fuera del componente — mismo motivo que WholesaleReachTooltip
-// (recharts clona este elemento inyectando active/payload).
-function ComparisonTooltip({
-  active,
-  payload,
-  currentLabel,
-  previousLabel,
-}: {
-  active?: boolean;
-  payload?: { payload: ComparisonRow }[];
-  currentLabel: string;
-  previousLabel: string;
-}) {
-  if (!active || !payload?.length) return null;
-  const row = payload[0].payload;
-
-  return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 text-sm shadow-md">
-      <p className="font-medium text-foreground">{row.clientLabel}</p>
-      <p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
-        <span
-          className="size-2 rounded-full"
-          style={{ backgroundColor: "var(--color-chart-1)" }}
-          aria-hidden="true"
-        />
-        {currentLabel}: {formatCurrency(row.current)}
-      </p>
-      <p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
-        <span
-          className="size-2 rounded-full"
-          style={{ backgroundColor: "var(--color-chart-2)" }}
-          aria-hidden="true"
-        />
-        {previousLabel}: {formatCurrency(row.previous)}
-      </p>
-    </div>
-  );
-}
-
-function barLabelFormatter(value: unknown) {
-  return typeof value === "number" ? formatCurrencyCompact(value) : "";
-}
+const label = (value: unknown) => (typeof value === "number" ? formatCurrencyCompact(value) : "");
 
 interface WholesaleMonthComparisonChartProps {
   currentItems: WholesaleGoalSummaryItem[];
@@ -79,15 +45,12 @@ interface WholesaleMonthComparisonChartProps {
   emptyLabel: string;
 }
 
-// Comparación "mes seleccionado (navegado con MonthNavigator) vs. mes
-// anterior" por cliente de mayoreo (Selectos, Operadora del Sur) — mismo
-// patrón de barras agrupadas que DailySalesComparisonChart
-// (features/venta-diaria/): chart-1 = mes seleccionado, chart-2 = mes de
-// referencia. Reusa /wholesale-goals/summary para ambos meses (mismo
-// endpoint que ya alimenta la tabla de arriba), así "venta a la fecha"
-// del mes en curso se compara contra el total completo del mes anterior
-// con exactamente la misma definición de actualRevenue que el resto del
-// módulo (ver WholesaleGoalsService.getSummary).
+/**
+ * Mes elegido contra el anterior por cliente de mayoreo, con el
+ * ChartContainer de shadcn: el mes elegido en café y el anterior en gris
+ * (referencia). Usa /wholesale-goals/summary de ambos meses, la misma
+ * definición de "venta a la fecha" que la tabla.
+ */
 export function WholesaleMonthComparisonChart({
   currentItems,
   previousItems,
@@ -97,65 +60,65 @@ export function WholesaleMonthComparisonChart({
   errorMessage,
   emptyLabel,
 }: WholesaleMonthComparisonChartProps) {
-  const data = mergeByClient(currentItems, previousItems);
-  const hasData = data.length > 0;
+  const rows = mergeByClient(currentItems, previousItems);
+  const chartConfig = {
+    current: { label: currentLabel, color: PERIOD_A_COLOR },
+    previous: { label: previousLabel, color: PERIOD_B_COLOR },
+  } satisfies ChartConfig;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <h2 className="text-sm font-medium text-foreground">Comparativo por cliente de mayoreo</h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {currentLabel} vs. {previousLabel}
-      </p>
+    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+          <ChartColumnBig className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-foreground">Comparativo por cliente</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Venta de {currentLabel} contra {previousLabel} de cada cliente de mayoreo.
+          </p>
+        </div>
+      </div>
 
       {isLoading ? (
-        <ChartSkeleton height={256} />
+        <ChartSkeleton height={300} />
       ) : errorMessage ? (
         <ChartErrorState message={errorMessage} />
-      ) : !hasData ? (
+      ) : rows.length === 0 ? (
         <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">{emptyLabel}</div>
       ) : (
-        <ResponsiveContainer width="100%" height={280} className="mt-2">
-          <BarChart data={data} margin={{ top: 24, right: 8, bottom: 0, left: 0 }} barGap={4}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey="clientLabel"
-              axisLine={false}
-              tickLine={false}
-              stroke="var(--muted-foreground)"
-              fontSize={12}
-            />
+        <ChartContainer config={chartConfig} className="aspect-auto h-[300px] w-full">
+          <BarChart data={rows} margin={{ top: 24, left: 4, right: 4 }} barGap={6}>
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="clientLabel" tickLine={false} axisLine={false} tickMargin={10} interval={0} />
             <YAxis hide />
-            <Tooltip
-              content={<ComparisonTooltip currentLabel={currentLabel} previousLabel={previousLabel} />}
-              cursor={{ fill: "var(--muted)" }}
+            <ChartTooltip
+              cursor={{ fill: "var(--muted)", opacity: 0.7 }}
+              content={
+                <ChartTooltipContent
+                  indicator="dot"
+                  formatter={(value, name) => (
+                    <div className="flex w-full items-center justify-between gap-4">
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="size-2.5 rounded-[2px]" style={{ background: `var(--color-${String(name)})` }} aria-hidden="true" />
+                        {name === "current" ? currentLabel : previousLabel}
+                      </span>
+                      <span className="font-mono font-medium tabular-nums text-foreground">{formatCurrency(Number(value))}</span>
+                    </div>
+                  )}
+                />
+              }
             />
-            <Legend
-              verticalAlign="top"
-              align="left"
-              height={32}
-              iconType="square"
-              iconSize={10}
-              formatter={(value: string) => <span className="text-xs text-muted-foreground">{value}</span>}
-            />
-            <Bar
-              dataKey="current"
-              name={currentLabel}
-              fill="var(--color-chart-1)"
-              radius={[3, 3, 0, 0]}
-              maxBarSize={44}
-              label={{ position: "top", fill: "var(--muted-foreground)", fontSize: 11, formatter: barLabelFormatter }}
-            />
-            <Bar
-              dataKey="previous"
-              name={previousLabel}
-              fill="var(--color-chart-2)"
-              radius={[3, 3, 0, 0]}
-              maxBarSize={44}
-              label={{ position: "top", fill: "var(--muted-foreground)", fontSize: 11, formatter: barLabelFormatter }}
-            />
+            <ChartLegend content={<ChartLegendContent />} verticalAlign="top" />
+            <Bar dataKey="current" fill="var(--color-current)" radius={[4, 4, 0, 0]} maxBarSize={48}>
+              <LabelList dataKey="current" position="top" offset={6} className="fill-foreground" fontSize={11} formatter={label} />
+            </Bar>
+            <Bar dataKey="previous" fill="var(--color-previous)" radius={[4, 4, 0, 0]} maxBarSize={48}>
+              <LabelList dataKey="previous" position="top" offset={6} className="fill-muted-foreground" fontSize={11} formatter={label} />
+            </Bar>
           </BarChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       )}
-    </div>
+    </section>
   );
 }

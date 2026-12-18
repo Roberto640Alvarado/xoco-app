@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Play } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { InfoBadge } from "@/design-system/components/info-badge";
 import { TourGuideCard } from "@/design-system/components/tour-guide-card";
+import { TourGuideActions } from "@/design-system/components/tour-guide-actions";
 import {
   Dialog,
   DialogContent,
@@ -16,8 +19,13 @@ import { canOpen, permissionsFor, REPORT_GUIDES, tourStepsFor, type ReportPageKe
 import { useGuideTour } from "../hooks/use-guide-tour";
 import { ROLE_TONE, RolePermissions } from "./role-permissions";
 
+export type PageGuideVariant = "card" | "inline";
+
 interface PageGuideBarProps {
   page: ReportPageKey;
+  /** "card": la card "Tour guiado" (por defecto). "inline": solo los íconos
+   * de tour y ⓘ, para ponerlos dentro de la fila de controles. */
+  variant?: PageGuideVariant;
 }
 
 // Card del tour guiado de una sección de reportes: "Iniciar tour" lanza el
@@ -25,7 +33,7 @@ interface PageGuideBarProps {
 // puede (y qué no) hacer el rol de quien mira y qué hay en cada bloque. Todo
 // el contenido sale de content.ts según el rol; si el rol no puede abrir la
 // pantalla, no se muestra nada.
-export function PageGuideBar({ page }: PageGuideBarProps) {
+export function PageGuideBar({ page, variant = "card" }: PageGuideBarProps) {
   const user = useAuthStore((state) => state.user);
   const role = guideRoleFor(user?.role);
   const [open, setOpen] = useState(false);
@@ -41,17 +49,26 @@ export function PageGuideBar({ page }: PageGuideBarProps) {
 
   return (
     <>
-      <TourGuideCard
-        badge={
-          <InfoBadge tone={ROLE_TONE[role]} size="sm">
-            {ROLE_LABEL[role]}
-          </InfoBadge>
-        }
-        onStart={() => void start()}
-        showNewDot={!seen}
-        onInfo={() => setOpen(true)}
-        infoLabel={`Cómo funciona ${guide.title}`}
-      />
+      {variant === "inline" ? (
+        <TourGuideActions
+          onStart={() => void start()}
+          showNewDot={!seen}
+          onInfo={() => setOpen(true)}
+          infoLabel={`Cómo funciona ${guide.title}`}
+        />
+      ) : (
+        <TourGuideCard
+          badge={
+            <InfoBadge tone={ROLE_TONE[role]} size="sm">
+              {ROLE_LABEL[role]}
+            </InfoBadge>
+          }
+          onStart={() => void start()}
+          showNewDot={!seen}
+          onInfo={() => setOpen(true)}
+          infoLabel={`Cómo funciona ${guide.title}`}
+        />
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
@@ -80,7 +97,23 @@ export function PageGuideBar({ page }: PageGuideBarProps) {
             </ul>
           </section>
 
-          <p className="text-xs text-muted-foreground">Usa &quot;Iniciar tour&quot; para un recorrido guiado de la pantalla.</p>
+          {variant === "inline" ? (
+            <div className="flex justify-end border-t border-border pt-4">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setOpen(false);
+                  void start();
+                }}
+              >
+                <Play className="size-4" aria-hidden="true" />
+                Iniciar tour
+              </Button>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">Usa &quot;Iniciar tour&quot; para un recorrido guiado de la pantalla.</p>
+          )}
         </DialogContent>
       </Dialog>
     </>

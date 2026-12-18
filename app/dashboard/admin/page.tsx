@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageGuideBar } from "@/features/page-guide/components/page-guide-bar";
+import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { ArrowRight, Inbox, KeyRound, KeySquare, ShieldCheck, Users, Warehouse, type LucideIcon } from "lucide-react";
 
 interface AdminSection {
@@ -51,10 +51,10 @@ const ADMIN_SECTIONS: AdminSection[] = [
 
 export default function AdminIndexPage() {
   return (
-    <div className="flex flex-col gap-4">
-      <PageGuideBar page="admin-inicio" />
+    <div className="flex flex-col gap-6">
+      <ReportHeader page="admin-inicio" guide="inline" />
 
-      <div data-tour="admin-sections" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div data-tour="admin-sections" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {ADMIN_SECTIONS.map((section) => (
           <Link
             key={section.title}
@@ -62,11 +62,11 @@ export default function AdminIndexPage() {
             aria-disabled={section.disabled}
             className="group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs transition-all hover:border-primary/30 hover:shadow-sm aria-disabled:pointer-events-none aria-disabled:opacity-50"
           >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
               <section.icon className="size-5" aria-hidden="true" />
             </span>
             <div className="flex flex-1 flex-col gap-0.5">
-              <p className="text-sm font-semibold text-foreground">{section.title}</p>
+              <p className="text-base font-semibold text-foreground">{section.title}</p>
               <p className="text-sm text-muted-foreground">{section.description}</p>
             </div>
             <ArrowRight

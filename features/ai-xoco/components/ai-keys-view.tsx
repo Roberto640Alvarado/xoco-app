@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, CheckCircle2, Coins, ExternalLink, FlaskConical, KeyRound, Loader2, Plus, RefreshCw, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import { ProviderIcon } from "./provider-icon";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -216,16 +217,16 @@ function KeyCard({ item, index, onEdit, onRemove }: { item: AiKeyInfo; index: nu
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.06 }}
-      className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", meta.tint)}>
-            <ProviderIcon provider={item.provider} className="size-6" />
+          <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", meta.tint)}>
+            <ProviderIcon provider={item.provider} className="size-5" />
           </span>
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-foreground">{item.label}</h2>
-            <p className="truncate text-xs text-muted-foreground">Modelo fijo: {item.model}</p>
+            <p className="mt-0.5 truncate text-sm text-muted-foreground">Modelo fijo: {item.model}</p>
           </div>
         </div>
         <InfoBadge tone={badge.tone} dot>
@@ -259,7 +260,7 @@ function KeyCard({ item, index, onEdit, onRemove }: { item: AiKeyInfo; index: nu
         </p>
       )}
 
-      <div className="mt-auto flex flex-wrap gap-2">
+      <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-4">
         <Button type="button" onClick={onEdit}>
           {item.source === "panel" ? <RefreshCw className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
           {item.source === "panel" ? "Cambiar llave" : "Agregar llave"}
@@ -290,12 +291,13 @@ export function AiKeysView() {
   const [removing, setRemoving] = useState<AiKeyInfo | null>(null);
 
   return (
-    <div className="flex flex-col gap-4">
-      <SectionCard
-        icon={KeyRound}
-        title="Llaves de API"
-        description="Las llaves con las que Xoco IA usa Claude y ChatGPT. Solo el Super admin las ve; nunca llegan al navegador de los demás."
-      />
+    <div className="flex flex-col gap-6">
+      <SectionCard icon={KeyRound} title="Llaves de API" description="Las llaves con las que Xoco IA usa Claude y ChatGPT. Solo el Super admin las ve.">
+        <Link href="/dashboard/ia-xoco/gasto" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Coins className="size-3.5" aria-hidden="true" />
+          Ver gasto
+        </Link>
+      </SectionCard>
 
       {isError ? (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -314,7 +316,6 @@ export function AiKeysView() {
           ))}
         </div>
       )}
-
 
       <SaveKeyDialog target={editing} onClose={() => setEditing(null)} />
       <ConfirmDialog

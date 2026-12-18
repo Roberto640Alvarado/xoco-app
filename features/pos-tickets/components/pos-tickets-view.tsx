@@ -9,9 +9,8 @@ import { StoreSelect } from "@/components/filters/store-select";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { StatTile } from "@/components/ui/stat-tile";
+import { KpiCard } from "@/design-system/components/kpi-card";
 import { ChartErrorState } from "@/components/ui/chart-error-state";
-import { Panel } from "@/design-system/components/panel";
 import { PAGE_SIZE_OPTIONS } from "@/design-system/components/table-pagination";
 import { useStores } from "@/features/sales/hooks/use-stores";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
@@ -90,7 +89,7 @@ export function PosTicketsView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ReportHeader page="ordenes">
+      <ReportHeader page="ordenes" guide="inline">
         <DateRangeFilter
           value={{ dateFrom, dateTo }}
           onChange={(range) => void setQuery({ desde: range.dateFrom, hasta: range.dateTo, pagina: null })}
@@ -148,37 +147,46 @@ export function PosTicketsView() {
         />
       </ReportHeader>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile
-          icon={ReceiptText}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <KpiCard
           label="Órdenes"
+          icon={ReceiptText}
           value={formatInteger(totals?.orderCount ?? 0)}
+          footnote={searchInput.trim() ? "Que coinciden con la búsqueda" : "En el rango y la tienda elegidos"}
           isLoading={isFirstLoad}
           isError={tickets.isError}
         />
-        <StatTile
-          icon={DollarSign}
+        <KpiCard
           label="Venta total"
+          icon={DollarSign}
           value={formatCurrency(totals?.totalRevenue ?? 0)}
+          footnote="De todas las órdenes del filtro"
           isLoading={isFirstLoad}
           isError={tickets.isError}
         />
-        <StatTile
-          icon={ShoppingBag}
+        <KpiCard
           label="Ticket promedio"
+          icon={ShoppingBag}
           value={formatCurrency(totals?.averageTicket ?? 0)}
+          footnote="Venta total entre órdenes"
           isLoading={isFirstLoad}
           isError={tickets.isError}
         />
       </div>
 
-      <Panel
-        title="Órdenes"
-        description="Abre una orden para ver qué se compró y cómo se pagó."
-        flush
-        action={
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-            <div className="relative sm:w-64">
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+        <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+              <ReceiptText className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-foreground">Órdenes</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">Abre una orden para ver qué se compró y cómo se pagó.</p>
+            </div>
+          </div>
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
+            <div className="relative sm:w-72">
               <Search
                 className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
@@ -206,8 +214,8 @@ export function PosTicketsView() {
               </SelectContent>
             </Select>
           </div>
-        }
-      >
+        </div>
+        <div className="border-t border-border">
         {tickets.isError ? (
           <ChartErrorState message={tickets.error.message} />
         ) : (
@@ -228,7 +236,8 @@ export function PosTicketsView() {
             }}
           />
         )}
-      </Panel>
+        </div>
+      </section>
 
       <TicketDetailDialog ticket={selected} onOpenChange={(open) => !open && setSelected(null)} />
     </div>

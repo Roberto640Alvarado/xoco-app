@@ -1,8 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { StatTile } from "@/components/ui/stat-tile";
-import { Receipt, Target, CheckCircle2 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { StoreSelect } from "@/components/filters/store-select";
@@ -10,7 +8,6 @@ import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { useStores } from "@/features/sales/hooks/use-stores";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
 import { useTicketGoalsSummary } from "@/features/ticket-goals/hooks/use-ticket-goals-summary";
-import { formatCurrency, formatPercent } from "@/lib/format";
 import {
   currentMonthRef,
   isSameMonth,
@@ -25,6 +22,8 @@ import { useDailyTicketByStore } from "../hooks/use-daily-ticket-by-store";
 import { DailyTicketComparisonChart } from "./daily-ticket-comparison-chart";
 import { DailyTicketTable } from "./daily-ticket-table";
 import { StoreDailyTicketChart } from "./store-daily-ticket-chart";
+import { DailyTicketKpis } from "./daily-ticket-kpis";
+import { monthTicketStats } from "../lib/month-ticket-stats";
 
 // El ticket promedio no se puede sumar entre tiendas (a diferencia de
 // visitas/venta) — mismo criterio que AverageTicketTable
@@ -90,11 +89,14 @@ export function DailyTicketView() {
     setAnchor((current) => nextMonthOf(current));
   }
 
+  const currentStats = useMemo(() => monthTicketStats(ticket.anchor.data), [ticket.anchor.data]);
+  const previousStats = useMemo(() => monthTicketStats(ticket.prev1.data), [ticket.prev1.data]);
+
   const comparisonTitle = `Comportamiento del ticket promedio ${monthName(ticket.prev2.monthRef)} vrs ${monthName(ticket.prev1.monthRef)}`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <ReportHeader page="ticket-detallado">
+    <div className="flex flex-col gap-6">
+      <ReportHeader page="ticket-detallado" guide="inline">
         <MonthNavigator
           label={formatMonthLabel(anchor)}
           onPrevious={goToPreviousMonth}
@@ -128,26 +130,26 @@ export function DailyTicketView() {
         />
       </ReportHeader>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile
-          icon={Receipt}
-          label="Ticket promedio a la fecha (mes ancla)"
-          value={formatCurrency(monthGoal?.actualAverageTicket ?? 0)}
-          isLoading={ticketGoals.isLoading}
-        />
-        <StatTile
-          icon={Target}
-          label="Meta del mes"
-          value={monthGoal?.targetAverageTicket != null ? formatCurrency(monthGoal.targetAverageTicket) : "—"}
-          isLoading={ticketGoals.isLoading}
-        />
-        <StatTile
-          icon={CheckCircle2}
-          label="Alcance de meta"
-          value={formatPercent(monthGoal?.reachPercent ?? null)}
-          isLoading={ticketGoals.isLoading}
-        />
-      </div>
+      <DailyTicketKpis
+        goal={monthGoal}
+        goalLoading={ticketGoals.isLoading}
+        current={currentStats}
+        previous={previousStats}
+        previousMonthName={monthName(ticket.prev1.monthRef).toLowerCase()}
+        ticketLoading={ticket.anchor.isLoading || ticket.prev1.isLoading}
+        ticketError={ticket.anchor.isError}
+      />
+
+      <DailyTicketComparisonChart
+        title={comparisonTitle}
+        olderLabel={monthName(ticket.prev2.monthRef)}
+        recentLabel={monthName(ticket.prev1.monthRef)}
+        olderPoints={ticket.prev2.data}
+        recentPoints={ticket.prev1.data}
+        isLoading={ticket.prev2.isLoading || ticket.prev1.isLoading}
+      />
+
+      <StoreDailyTicketChart series={byStore.data} isLoading={byStore.isLoading} monthLabel={ticket.anchor.label} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <DailyTicketTable
@@ -172,17 +174,6 @@ export function DailyTicketView() {
           errorMessage={ticket.prev2.errorMessage}
         />
       </div>
-
-      <DailyTicketComparisonChart
-        title={comparisonTitle}
-        olderLabel={monthName(ticket.prev2.monthRef)}
-        recentLabel={monthName(ticket.prev1.monthRef)}
-        olderPoints={ticket.prev2.data}
-        recentPoints={ticket.prev1.data}
-        isLoading={ticket.prev2.isLoading || ticket.prev1.isLoading}
-      />
-
-      <StoreDailyTicketChart series={byStore.data} isLoading={byStore.isLoading} monthLabel={ticket.anchor.label} />
     </div>
   );
 }

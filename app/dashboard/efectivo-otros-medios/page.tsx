@@ -1,33 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import { Banknote, CreditCard, Wallet } from "lucide-react";
 import { SalesFiltersBar } from "@/features/sales/components/sales-filters";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
-import { StatTile } from "@/components/ui/stat-tile";
-import { Banknote, CreditCard, Wallet } from "lucide-react";
-import { PaymentMethodsChart } from "@/components/charts/payment-methods-chart";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { TableSkeletonRows } from "@/components/ui/table-skeleton";
+import { KpiCard } from "@/design-system/components/kpi-card";
+import { PaymentMethodsChartCard } from "@/features/sales/components/payment-methods-chart-card";
+import { PaymentMethodsTable } from "@/features/sales/components/payment-methods-table";
 import { usePaymentMethodsSummary } from "@/features/sales/hooks/use-payment-methods-summary";
 import { paymentMethodTypeMeta } from "@/features/sales/utils/payment-method-type";
-import { formatCurrency, formatInteger, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
+import { formatCurrency, formatInteger, formatPercent, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
 import type { SalesFilters } from "@/features/sales/types/sales.types";
 
-// Método de pago en 2 categorías (Efectivo vs. otros medios) más el
-// detalle completo por método — mismos filtros de tienda/fecha que el
-// resto de reportes de caja. El detalle (gráfica + columna "Tipo" de la
-// tabla) distingue tarjeta/transferencia de cuenta de cliente dentro de
-// "otros medios" en vez de un "Otro medio" genérico — ver
-// features/sales/utils/payment-method-type.ts y plan-history
-// "buscador-compradores-efectivo-otros-medios".
+// Método de pago en 2 categorías (Efectivo vs. otros medios) más el detalle
+// por método (ver features/sales/utils/payment-method-type.ts). Diseño de
+// Visitas: encabezado compacto, tarjetas, gráfica y tabla en cards.
 export default function EfectivoOtrosMediosPage() {
   const { defaultPosConfigId } = useVendedorStoreFilter();
   const [filters, setFilters] = useState<SalesFilters>({
@@ -38,11 +26,19 @@ export default function EfectivoOtrosMediosPage() {
 
   const summary = usePaymentMethodsSummary(filters);
   const methods = summary.data?.methods ?? [];
+  const total = summary.data?.total.amountTotal ?? 0;
+  const state = { isLoading: summary.isLoading, isError: summary.isError };
+
+  function shareText(amount: number, count: number): string {
+    const share = total > 0 ? `${formatPercent(amount / total)} del total · ` : "";
+    return `${share}${formatInteger(count)} ${count === 1 ? "pago" : "pagos"}`;
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <SalesFiltersBar
         page="formas-de-pago"
+        guide="inline"
         filters={filters}
         onChange={setFilters}
         actions={
@@ -64,82 +60,33 @@ export default function EfectivoOtrosMediosPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile
-          icon={Banknote}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <KpiCard
           label="Efectivo"
+          icon={Banknote}
           value={formatCurrency(summary.data?.cash.amountTotal ?? 0)}
-          isLoading={summary.isLoading}
-          isError={summary.isError}
+          footnote={shareText(summary.data?.cash.amountTotal ?? 0, summary.data?.cash.paymentCount ?? 0)}
+          {...state}
         />
-        <StatTile
-          icon={CreditCard}
+        <KpiCard
           label="Otros medios"
+          icon={CreditCard}
           value={formatCurrency(summary.data?.other.amountTotal ?? 0)}
-          isLoading={summary.isLoading}
-          isError={summary.isError}
+          footnote={shareText(summary.data?.other.amountTotal ?? 0, summary.data?.other.paymentCount ?? 0)}
+          {...state}
         />
-        <StatTile
-          icon={Wallet}
+        <KpiCard
           label="Total"
-          value={formatCurrency(summary.data?.total.amountTotal ?? 0)}
-          isLoading={summary.isLoading}
-          isError={summary.isError}
+          icon={Wallet}
+          value={formatCurrency(total)}
+          footnote={`${formatInteger(summary.data?.total.paymentCount ?? 0)} pagos en el rango`}
+          {...state}
         />
       </div>
 
-      <PaymentMethodsChart
-        methods={methods}
-        isLoading={summary.isLoading}
-        errorMessage={summary.error?.message}
-      />
+      <PaymentMethodsChartCard methods={methods} isLoading={summary.isLoading} errorMessage={summary.error?.message} />
 
-      <div className="rounded-xl border border-border bg-card p-4">
-        <h2 className="mb-3 text-sm font-medium text-foreground">Detalle por método de pago</h2>
-
-        {summary.isLoading ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Método</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Pagos</TableHead>
-                <TableHead>Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableSkeletonRows rows={5} columns={4} />
-            </TableBody>
-          </Table>
-        ) : methods.length === 0 ? (
-          <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
-            Sin ventas en el rango seleccionado
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Método</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Pagos</TableHead>
-                <TableHead>Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {methods.map((method) => (
-                <TableRow key={method.paymentMethodId}>
-                  <TableCell>{method.paymentMethodName}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {paymentMethodTypeMeta(method.type).label}
-                  </TableCell>
-                  <TableCell>{formatInteger(method.paymentCount)}</TableCell>
-                  <TableCell>{formatCurrency(method.amountTotal)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </div>
+      <PaymentMethodsTable methods={methods} total={summary.data?.total} isLoading={summary.isLoading} />
     </div>
   );
 }

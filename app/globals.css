@@ -19,6 +19,11 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-5: var(--series-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
@@ -74,6 +79,12 @@
   --chart-3: #3b2216;
   --chart-4: #c9a35a;
   --chart-5: #6f8f72;
+  /* Categóricas validadas (skill de dataviz): tiendas y tipos de pago. */
+  --series-1: #8b4a22;
+  --series-2: #257de0;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
   --radius: 0.625rem;
   /* Colores neutros originales (sin acento de marca) — el rediseño del
      sidebar con acento teal (#0f6e64/#34d0b8) quedó revertido a pedido
@@ -114,6 +125,11 @@
   --chart-3: #f5e6d3;
   --chart-4: #e6c77c;
   --chart-5: #8fb393;
+  --series-1: #d0884f;
+  --series-2: #338ced;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
   /* Mismos neutros originales que en claro, versión oscura. */
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);

@@ -1,5 +1,6 @@
 "use client";
 
+import { PERIOD_A_COLOR } from "@/lib/chart-colors";
 import { useState } from "react";
 import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -15,11 +16,11 @@ import { usePlantSummary } from "../hooks/use-today-sales";
 import type { PlantSummaryStore } from "../types/today-sales.types";
 
 const ALL = "todas";
-const BAR = "var(--color-chart-1)";
+const BAR = PERIOD_A_COLOR;
 
 function Kpi({ icon: Icon, label, value, tone }: { icon: LucideIcon; label: string; value: number; tone: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
       <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", tone)}>
         <Icon className="h-5 w-5" aria-hidden="true" />
       </span>
@@ -54,7 +55,7 @@ function StoreCard({ store, index, selected, onSelect }: { store: PlantSummarySt
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05 }}
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors",
+        "flex flex-col gap-3 rounded-2xl border bg-card p-4 text-left shadow-xs transition-colors",
         selected ? "border-[#7b4a30] ring-1 ring-[#7b4a30]/40" : "border-border hover:border-foreground/20",
       )}
     >
@@ -127,7 +128,7 @@ export function PlantOrders() {
               <Skeleton key={index} className="h-40 rounded-2xl" />
             ))}
           </div>
-          <div className="rounded-2xl border border-border bg-card p-4">
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
             <Skeleton className="mb-3 h-5 w-56" />
             <ChartSkeleton height={224} />
           </div>
@@ -153,7 +154,7 @@ export function PlantOrders() {
             ))}
           </div>
 
-          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 shadow-xs">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-foreground">Pedidos por día · últimos 14 días</h3>
               <Select value={store} onValueChange={(next) => setStore(String(next ?? ALL))}>
@@ -173,7 +174,7 @@ export function PlantOrders() {
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ left: 0, right: 4, top: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
                   <XAxis dataKey="date" tickFormatter={formatShortDate} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={32} />
                   <Tooltip content={<DayTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />

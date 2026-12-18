@@ -22,8 +22,10 @@ import { cn } from "cn";
 import { formatValue } from "@/lib/value-format";
 import type { AiChart } from "@/types/ai-visuals";
 
-// Paleta de gráficas del panel (tokens --chart-1..5 de globals.css).
-const COLORS = ["var(--color-chart-1)", "var(--color-chart-2)", "var(--color-chart-3)", "var(--color-chart-4)", "var(--color-chart-5)"];
+// Paleta categórica validada del panel (--series-1..5 en globals.css, claro
+// y oscuro): cacao de la marca, azul, aqua, ámbar y magenta. Es la misma de
+// las tiendas y los tipos de pago, así todas las gráficas se leen igual.
+const COLORS = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)"];
 
 // Props fijas fuera del componente: Recharts 3 registra cada serie en su
 // store y, si recibe un objeto nuevo en cada render (ej. un arreglo literal),
@@ -34,7 +36,7 @@ const LINE_DOT = { r: 3 };
 const TICK = { fontSize: 11, fill: "var(--muted-foreground)" };
 const LEGEND_STYLE = { fontSize: 12, lineHeight: "16px" };
 const PIE_LEGEND_STYLE = { fontSize: 12 };
-const GRID_CURSOR = { fill: "var(--muted)", opacity: 0.4 };
+const GRID_CURSOR = { fill: "var(--muted)", opacity: 0.7 };
 /** Alto fijo de la leyenda: si se mide sola, al acomodarse en dos líneas cambia el alto de la gráfica y vuelve a medirse sin fin. */
 const LEGEND_HEIGHT = 36;
 /** Espera a que termine el cambio de tamaño antes de volver a dibujar. */
@@ -52,14 +54,18 @@ function ChartTooltip({
   format?: AiChart["formato"];
 }) {
   if (!active || !payload?.length) return null;
+  // Mismo aspecto que el tooltip de shadcn (ChartTooltipContent) del resto del panel.
   return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-md">
-      {label && <p className="mb-1 font-semibold text-foreground">{label}</p>}
+    <div className="grid min-w-[8rem] gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
+      {label && <p className="font-medium text-foreground">{label}</p>}
       {payload.map((item, index) => (
-        <p key={index} className="flex items-center gap-2 text-muted-foreground">
-          <span className="h-2 w-2 rounded-full" style={{ background: item.color ?? item.payload?.fill }} />
-          {item.name}: <span className="font-medium text-foreground">{formatValue(item.value ?? null, format)}</span>
-        </p>
+        <div key={index} className="flex w-full items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-muted-foreground">
+            <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: item.color ?? item.payload?.fill }} aria-hidden="true" />
+            {item.name}
+          </span>
+          <span className="font-mono font-medium tabular-nums text-foreground">{formatValue(item.value ?? null, format)}</span>
+        </div>
       ))}
     </div>
   );
@@ -132,7 +138,7 @@ export function AiChartView({ chart, actions, className }: AiChartViewProps) {
   } else {
     const common = (
       <>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+        <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
         <XAxis dataKey="label" tick={tick} tickLine={false} axisLine={false} interval="preserveStartEnd" />
         <YAxis tick={tick} tickLine={false} axisLine={false} tickFormatter={yTick} width={64} />
         <Tooltip content={<ChartTooltip format={chart.formato} />} cursor={GRID_CURSOR} />
@@ -170,9 +176,9 @@ export function AiChartView({ chart, actions, className }: AiChartViewProps) {
   }
 
   return (
-    <figure className={cn("w-full rounded-2xl border border-border bg-card p-3 sm:p-4", className)}>
+    <figure className={cn("w-full rounded-2xl border border-border bg-card p-3 shadow-xs sm:p-4", className)}>
       {(chart.titulo || actions) && (
-        <figcaption className="mb-2 flex items-center justify-between gap-2 text-sm font-semibold text-foreground">
+        <figcaption className="mb-3 flex items-center justify-between gap-2 text-sm font-semibold text-foreground">
           <span className="min-w-0 truncate">{chart.titulo}</span>
           {actions}
         </figcaption>

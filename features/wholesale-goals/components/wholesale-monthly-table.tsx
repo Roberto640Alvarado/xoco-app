@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { StatTile } from "@/components/ui/stat-tile";
-import { Settings2, Target } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
@@ -20,27 +19,19 @@ import {
 import { useWholesaleGoalsSummary } from "../hooks/use-wholesale-goals-summary";
 import { useWholesaleClientTotals } from "../hooks/use-wholesale-client-totals";
 import { WholesaleGoalPercentModal } from "./wholesale-goal-percent-modal";
-import { WholesaleReachChart } from "./wholesale-reach-chart";
+import { GoalReachChart } from "@/components/charts/goal-reach-chart";
+import { WholesaleKpis } from "./wholesale-kpis";
+import { WholesaleClientTable } from "./wholesale-client-table";
+import { totalWholesale } from "../lib/wholesale-totals";
 import { WholesaleMonthComparisonChart } from "./wholesale-month-comparison-chart";
 import { WholesaleBuyersTable } from "./wholesale-buyers-table";
-import { formatCurrency, formatPercent } from "@/lib/format";
+import { formatCurrencyCompact } from "@/lib/format";
 import type { WholesaleGoalSummaryItem } from "../types/wholesale-goals.types";
-import { TableSkeletonRows } from "@/components/ui/table-skeleton";
 
 const EMPTY_ITEMS: WholesaleGoalSummaryItem[] = [];
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
-}
-
-function sumOrNull(values: Array<number | null>): number | null {
-  if (values.some((v) => v == null)) return null;
-  return values.reduce<number>((sum, v) => sum + (v ?? 0), 0);
-}
-
-function divideOrNull(numerator: number | null, denominator: number | null): number | null {
-  if (numerator == null || !denominator) return null;
-  return numerator / denominator;
 }
 
 // Mismo rango que usa el backend para "actualRevenue" (ver
@@ -58,25 +49,6 @@ function actualRevenueDateRange(anchor: MonthRef, now: Date): { dateFrom: string
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   if (yesterday.getMonth() + 1 !== anchor.month || yesterday.getFullYear() !== anchor.year) return null;
   return { dateFrom, dateTo: `${anchor.year}-${pad2(anchor.month)}-${pad2(yesterday.getDate())}` };
-}
-
-interface WholesaleGoalRowCellsProps {
-  item: Pick<WholesaleGoalSummaryItem, "actualRevenue" | "targetRevenue" | "reachPercent" | "pendingValue">;
-}
-
-function WholesaleGoalRowCells({ item }: WholesaleGoalRowCellsProps) {
-  return (
-    <>
-      <td className="py-3 pr-4 text-sm text-foreground">{formatCurrency(item.actualRevenue)}</td>
-      <td className="py-3 pr-4 text-sm text-foreground">
-        {item.targetRevenue != null ? formatCurrency(item.targetRevenue) : "—"}
-      </td>
-      <td className="py-3 pr-4 text-sm text-foreground">{formatPercent(item.reachPercent)}</td>
-      <td className="py-3 text-sm text-foreground">
-        {item.pendingValue != null ? formatCurrency(item.pendingValue) : "—"}
-      </td>
-    </>
-  );
 }
 
 // Tabla del módulo "Ventas Mayoreo": mismo patrón que MonthlySalesTable
@@ -114,21 +86,12 @@ export function WholesaleMonthlyTable() {
     setAnchor((current) => nextMonthOf(current));
   }
 
-  const totals = useMemo(() => {
-    const totalActual = items.reduce((sum, item) => sum + item.actualRevenue, 0);
-    const totalTarget = sumOrNull(items.map((item) => item.targetRevenue));
-    const totalPending = sumOrNull(items.map((item) => item.pendingValue));
-    return {
-      actualRevenue: totalActual,
-      targetRevenue: totalTarget,
-      reachPercent: divideOrNull(totalActual, totalTarget),
-      pendingValue: totalPending,
-    };
-  }, [items]);
+  const totals = useMemo(() => totalWholesale(items), [items]);
+  const previousRevenue = useMemo(() => previousItems.reduce((sum, item) => sum + item.actualRevenue, 0), [previousItems]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <ReportHeader page="ventas-mayoreo">
+    <div className="flex flex-col gap-6">
+      <ReportHeader page="ventas-mayoreo" guide="inline">
         <MonthNavigator
           label={formatMonthLabel(anchor)}
           onPrevious={goToPreviousMonth}
@@ -177,62 +140,25 @@ export function WholesaleMonthlyTable() {
         />
       </ReportHeader>
 
-      <div className="rounded-xl border border-border bg-card p-4">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th className="pb-2 pr-4 font-normal">Cliente</th>
-                <th className="pb-2 pr-4 font-normal">{monthColumnLabel}</th>
-                <th className="pb-2 pr-4 font-normal">Meta</th>
-                <th className="pb-2 pr-4 font-normal">Alcance</th>
-                <th className="pb-2 font-normal">Valor Pendiente</th>
-              </tr>
-            </thead>
-            <tbody>
-              {summary.isLoading ? (
-                <TableSkeletonRows rows={2} columns={5} />
-              ) : summary.isError ? (
-                <tr>
-                  <td colSpan={5} className="py-4 text-center text-sm text-destructive">
-                    No se pudo cargar Ventas Mayoreo{summary.error?.message ? `: ${summary.error.message}` : "."}
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-4 text-center text-sm text-muted-foreground">
-                    Sin clientes de mayoreo configurados.
-                  </td>
-                </tr>
-              ) : (
-                <>
-                  {items.map((item) => (
-                    <tr key={item.clientKey} className="border-b border-border">
-                      <td className="py-3 pr-4 text-sm font-medium text-foreground">{item.clientLabel}</td>
-                      <WholesaleGoalRowCells item={item} />
-                    </tr>
-                  ))}
-                  <tr className="font-semibold text-foreground">
-                    <td className="pt-3 pr-4 text-sm">Total Mayoreo</td>
-                    <WholesaleGoalRowCells item={totals} />
-                  </tr>
-                </>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <WholesaleKpis
+        totals={totals}
+        previousRevenue={previousRevenue}
+        previousMonthName={monthName(previousMonth).toLowerCase()}
+        isLoading={summary.isLoading}
+        isError={summary.isError}
+        previousLoading={previousSummary.isLoading}
+      />
 
-      <div className="max-w-xs">
-        <StatTile
-          icon={Target}
-          label="Cumplimiento hasta la fecha"
-          value={formatPercent(totals.reachPercent)}
-          isLoading={summary.isLoading}
-        />
-      </div>
-
-      <WholesaleReachChart items={items} isLoading={summary.isLoading} emptyLabel="Sin clientes de mayoreo configurados." />
+      <GoalReachChart
+        rows={items.map((item) => ({ key: item.clientKey, storeName: item.clientLabel, actual: item.actualRevenue, target: item.targetRevenue, reachPercent: item.reachPercent }))}
+        isLoading={summary.isLoading}
+        emptyLabel="Sin clientes de mayoreo configurados."
+        title="Alcance de meta por cliente"
+        description="Venta a la fecha contra la meta del mes de cada cliente de mayoreo."
+        actualLabel="Venta a la fecha"
+        targetLabel="Meta"
+        formatValue={formatCurrencyCompact}
+      />
 
       <WholesaleMonthComparisonChart
         currentItems={items}
@@ -244,22 +170,22 @@ export function WholesaleMonthlyTable() {
         emptyLabel="Sin clientes de mayoreo configurados."
       />
 
-      <div className="flex flex-col gap-2">
-        <div>
-          <h2 className="text-sm font-medium text-foreground">Por comprador</h2>
-          <p className="text-xs text-muted-foreground">
-            Desglose de {monthColumnLabel.toLowerCase()} por sucursal/comprador dentro de cada cliente, en el mismo
-            período que la tabla de arriba.
-          </p>
+      <WholesaleClientTable
+        items={items}
+        totals={totals}
+        monthColumnLabel={monthColumnLabel}
+        monthLabel={formatMonthLabel(anchor)}
+        isLoading={summary.isLoading}
+        errorMessage={summary.isError ? (summary.error?.message ?? "error desconocido") : null}
+      />
+
+      {buyersRange == null ? (
+        <div className="flex h-24 items-center justify-center rounded-2xl border border-border bg-card text-sm text-muted-foreground shadow-xs">
+          Todavía no hay un día completo que mostrar en {monthColumnLabel.toLowerCase()}.
         </div>
-        {buyersRange == null ? (
-          <div className="flex h-24 items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">
-            Todavía no hay un día completo que mostrar en {monthColumnLabel.toLowerCase()}.
-          </div>
-        ) : (
-          <WholesaleBuyersTable clients={buyerItems} isLoading={buyerTotals.isLoading} />
-        )}
-      </div>
+      ) : (
+        <WholesaleBuyersTable clients={buyerItems} isLoading={buyerTotals.isLoading} />
+      )}
 
       <WholesaleGoalPercentModal
         open={isModalOpen}

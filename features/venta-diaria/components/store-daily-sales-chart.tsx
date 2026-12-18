@@ -1,26 +1,20 @@
 "use client";
 
+import { useMemo } from "react";
+import { Store } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import { ChartSkeleton } from "@/components/ui/chart-skeleton";
+import { STORE_COLORS } from "@/lib/chart-colors";
 import { formatCurrency, formatCurrencyCompact, formatLongDate, formatShortDate } from "@/lib/format";
 import type { StoreDailyRevenueSeries } from "../types/venta-diaria.types";
-import { ChartSkeleton } from "@/components/ui/chart-skeleton";
-
-const STORE_COLORS = [
-  "var(--color-chart-1)",
-  "var(--color-chart-2)",
-  "var(--color-chart-3)",
-  "var(--color-chart-4)",
-  "var(--color-chart-5)",
-];
 
 interface MergedRow {
   date: string;
@@ -42,115 +36,88 @@ function mergeByDate(series: StoreDailyRevenueSeries[]): MergedRow[] {
   });
 }
 
-// Definido fuera del componente — recharts clona este elemento inyectando
-// active/payload/label, mismo motivo que el resto de los tooltips de la
-// app (evita react-hooks/static-components).
-function MultiStoreTooltip({
-  active,
-  payload,
-  label,
-}: {
-  active?: boolean;
-  payload?: { name?: string; value?: number; color?: string; dataKey?: string }[];
-  label?: string;
-}) {
-  if (!active || !payload?.length) return null;
-
-  return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 text-sm shadow-md">
-      <p className="font-medium text-foreground">{label ? formatLongDate(label) : ""}</p>
-      {payload.map((entry) => (
-        <p key={entry.dataKey} className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
-          <span
-            className="inline-block h-2 w-2 rounded-full"
-            style={{ background: entry.color }}
-            aria-hidden="true"
-          />
-          {entry.name}: {formatCurrency(entry.value ?? 0)}
-        </p>
-      ))}
-    </div>
-  );
-}
-
 interface StoreDailySalesChartProps {
   series: StoreDailyRevenueSeries[];
   isLoading: boolean;
   monthLabel: string;
 }
 
-// Venta diaria del mes ancla, por tienda — mismo diseño que
-// StoreDailyTrafficChart (features/trafico-diario/), en dólares. Siempre
-// TODAS las tiendas activas, sin importar el filtro de tienda de la
-// página.
-//
-// Barras APILADAS (no líneas ni barras agrupadas): con hasta 5 tiendas x
-// ~30 días, agrupar lado a lado daría hasta 150 barras angostas e
-// ilegibles — 5 series entra en el "soft cap" del dataviz skill, y el job
-// acá es "parte del total de cada día", que es exactamente lo que pide
-// stacked bar (no grouped). Sin radio en los segmentos: solo el segmento
-// que de verdad toca el borde superior de la pila debería redondearse, y
-// recharts no lo puede distinguir por fila sin una forma custom — mejor
-// cuadrado y honesto que un borde redondeado que no corresponde a un
-// límite real del dato.
+/**
+ * Venta diaria del mes elegido por tienda (siempre todas las tiendas), con
+ * el ChartContainer de shadcn. Barras apiladas: el trabajo es "parte del
+ * total de cada día"; un borde del color de la card separa los segmentos.
+ */
 export function StoreDailySalesChart({ series, isLoading, monthLabel }: StoreDailySalesChartProps) {
   const hasData = series.some((s) => s.points.some((p) => p.totalRevenue > 0));
-  const rows = mergeByDate(series);
+  const rows = useMemo(() => mergeByDate(series), [series]);
+  const chartConfig = useMemo<ChartConfig>(
+    () =>
+      Object.fromEntries(
+        series.map(({ store }, index) => [seriesKeyFor(store.id), { label: store.name, color: STORE_COLORS[index % STORE_COLORS.length] }]),
+      ),
+    [series],
+  );
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <h2 className="text-sm font-medium text-foreground">Comportamiento de venta por tienda</h2>
-      <p className="mt-0.5 text-xs capitalize text-muted-foreground">{monthLabel}</p>
+    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+          <Store className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-foreground">Comportamiento de venta por tienda</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Venta de cada día de <span className="capitalize">{monthLabel}</span>, con la parte de cada tienda.
+          </p>
+        </div>
+      </div>
 
       {isLoading ? (
-        <ChartSkeleton height={288} />
+        <ChartSkeleton height={300} />
       ) : !hasData ? (
-        <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">
-          Sin venta en el mes seleccionado.
-        </div>
+        <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">Sin venta en el mes seleccionado.</div>
       ) : (
-        <ResponsiveContainer width="100%" height={300} className="mt-2">
-          <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="14%">
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey="date"
-              tickFormatter={(value: string) => formatShortDate(value)}
-              axisLine={false}
-              tickLine={false}
-              stroke="var(--muted-foreground)"
-              fontSize={12}
-              minTickGap={20}
+        <ChartContainer config={chartConfig} className="aspect-auto h-[300px] w-full">
+          <BarChart data={rows} margin={{ top: 8, left: 0, right: 8 }} barCategoryGap="14%">
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={10} minTickGap={20} tickFormatter={(value: string) => formatShortDate(value)} />
+            <YAxis tickLine={false} axisLine={false} tickMargin={8} width={56} tickFormatter={formatCurrencyCompact} />
+            <ChartTooltip
+              cursor={{ fill: "var(--muted)", opacity: 0.7 }}
+              content={
+                <ChartTooltipContent
+                  indicator="dot"
+                  labelFormatter={(_, payload) => {
+                    const date = payload?.[0]?.payload?.date as string | undefined;
+                    return date ? formatLongDate(date) : "";
+                  }}
+                  formatter={(value, name) => (
+                    <div className="flex w-full items-center justify-between gap-4">
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="size-2.5 rounded-[2px]" style={{ background: `var(--color-${String(name)})` }} aria-hidden="true" />
+                        {chartConfig[String(name)]?.label}
+                      </span>
+                      <span className="font-mono font-medium tabular-nums text-foreground">{formatCurrency(Number(value))}</span>
+                    </div>
+                  )}
+                />
+              }
             />
-            <YAxis
-              tickFormatter={(value: number) => formatCurrencyCompact(value)}
-              axisLine={false}
-              tickLine={false}
-              stroke="var(--muted-foreground)"
-              fontSize={12}
-              width={56}
-            />
-            <Tooltip content={<MultiStoreTooltip />} cursor={{ fill: "var(--muted)" }} />
-            <Legend
-              verticalAlign="top"
-              align="left"
-              height={32}
-              iconType="square"
-              iconSize={10}
-              formatter={(value: string) => <span className="text-xs text-muted-foreground">{value}</span>}
-            />
-            {series.map(({ store }, index) => (
+            <ChartLegend content={<ChartLegendContent />} verticalAlign="top" />
+            {series.map(({ store }) => (
               <Bar
                 key={store.id}
                 dataKey={seriesKeyFor(store.id)}
-                name={store.name}
                 stackId="revenue"
-                fill={STORE_COLORS[index % STORE_COLORS.length]}
+                fill={`var(--color-${seriesKeyFor(store.id)})`}
+                stroke="var(--card)"
+                strokeWidth={1}
                 maxBarSize={24}
               />
             ))}
           </BarChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       )}
-    </div>
+    </section>
   );
 }

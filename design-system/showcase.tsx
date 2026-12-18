@@ -24,6 +24,8 @@ import { Panel } from "@/design-system/components/panel";
 import { NoticeCard } from "@/design-system/components/notice-card";
 import { SectionCard } from "@/design-system/components/section-card";
 import { TourGuideCard } from "@/design-system/components/tour-guide-card";
+import { TourGuideActions } from "@/design-system/components/tour-guide-actions";
+import { KpiCard } from "@/design-system/components/kpi-card";
 import { ValueBox } from "@/design-system/components/value-box";
 import { AiChartView } from "@/design-system/components/ai-chart-view";
 import { AiTableView } from "@/design-system/components/ai-table-view";
@@ -375,6 +377,29 @@ function CardsSection() {
             showNewDot
           />
           <p className="text-xs text-muted-foreground">Clics de prueba: {tourClicks}</p>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tour guiado compacto: íconos al final de los controles</p>
+          <SectionCard icon={Eye} title="Visitas" description="Visitas (órdenes) por día.">
+            <Button variant="outline">Filtro de ejemplo</Button>
+            <TourGuideActions
+              onStart={() => setTourClicks((current) => current + 1)}
+              onInfo={() => setTourClicks((current) => current + 1)}
+              infoLabel="Cómo funciona Visitas"
+              showNewDot
+            />
+          </SectionCard>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">KpiCard: indicador con línea de contexto</p>
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <KpiCard label="Visitas totales" icon={Eye} value="3,122" footnote="29 días con ventas" />
+            <KpiCard label="Meta" icon={Target} value="905" footnote="+17% contra los 7 días anteriores" tone="up" />
+            <KpiCard label="Bajando" icon={Receipt} value="67" footnote="−8% contra los 7 días anteriores" tone="down" />
+            <KpiCard label="Cargando" icon={DollarSign} value="" isLoading />
+          </div>
         </div>
 
         <div className="flex flex-col gap-1.5">

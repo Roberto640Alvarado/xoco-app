@@ -3,17 +3,18 @@
 import { useMemo, useState } from "react";
 import { SalesFiltersBar } from "@/features/sales/components/sales-filters";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
-import { StatTile } from "@/components/ui/stat-tile";
-import { Users, CalendarClock } from "lucide-react";
-import { DailyTrendChart } from "@/components/charts/daily-trend-chart";
 import { useDailySummary } from "@/features/sales/hooks/use-daily-summary";
 import { formatInteger, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
+import { VisitsKpis } from "@/features/visits/components/visits-kpis";
+import { DailyTrendCard } from "@/features/sales/components/daily-trend-card";
+import { VisitsDailyTable } from "@/features/visits/components/visits-daily-table";
+import { summarizeVisits } from "@/features/visits/lib/visits-summary";
 import type { SalesFilters } from "@/features/sales/types/sales.types";
 
 // Visitas se mide por la cantidad de órdenes de la tienda (ver plan-history) —
 // reutiliza la misma serie de /sales/daily-summary que Ventas, cambiando solo
-// el metricKey a orderCount.
+// el metricKey a orderCount. Diseño E: tarjetas, área con promedio y tabla diaria.
 export default function VisitasPage() {
   const { defaultPosConfigId } = useVendedorStoreFilter();
   const [filters, setFilters] = useState<SalesFilters>({
@@ -23,20 +24,14 @@ export default function VisitasPage() {
   });
 
   const dailySummary = useDailySummary(filters);
-  const data = dailySummary.data ?? [];
-
-  const totals = useMemo(() => {
-    const points = dailySummary.data ?? [];
-    const totalOrders = points.reduce((sum, point) => sum + point.orderCount, 0);
-    const daysWithData = points.length;
-    const averageOrders = daysWithData > 0 ? totalOrders / daysWithData : 0;
-    return { totalOrders, averageOrders };
-  }, [dailySummary.data]);
+  const data = useMemo(() => dailySummary.data ?? [], [dailySummary.data]);
+  const summary = useMemo(() => summarizeVisits(data), [data]);
 
   return (
     <div className="flex flex-col gap-6">
       <SalesFiltersBar
         page="visitas"
+        guide="inline"
         filters={filters}
         onChange={setFilters}
         actions={
@@ -56,33 +51,25 @@ export default function VisitasPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <StatTile
-          icon={Users}
-          label="Visitas totales"
-          value={formatInteger(totals.totalOrders)}
-          isLoading={dailySummary.isLoading}
-          isError={dailySummary.isError}
-        />
-        <StatTile
-          icon={CalendarClock}
-          label="Órdenes promedio por día"
-          value={formatInteger(totals.averageOrders)}
-          isLoading={dailySummary.isLoading}
-          isError={dailySummary.isError}
-        />
-      </div>
+      <VisitsKpis summary={summary} isLoading={dailySummary.isLoading} isError={dailySummary.isError} />
 
-      <DailyTrendChart
+      <DailyTrendCard
         data={data}
-        isLoading={dailySummary.isLoading}
-        errorMessage={dailySummary.error?.message}
-        title="Visitas por día"
-        subtitle="Cantidad de órdenes"
         metricKey="orderCount"
+        seriesLabel="Visitas"
+        title="Visitas por día"
+        description="Cantidad de órdenes"
         formatValue={formatInteger}
         emptyLabel="Sin visitas en el rango seleccionado"
-        tableValueLabel="Órdenes"
+        average={summary.average}
+        isLoading={dailySummary.isLoading}
+        errorMessage={dailySummary.error?.message}
+      />
+
+      <VisitsDailyTable
+        data={data}
+        bestDate={summary.best?.date ?? null}
+        isLoading={dailySummary.isLoading}
       />
     </div>
   );

@@ -1,16 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Calculator, DollarSign, Receipt, Wallet } from "lucide-react";
 import { SalesFiltersBar } from "@/features/sales/components/sales-filters";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
-import { StatTile } from "@/components/ui/stat-tile";
-import { DollarSign, Receipt, Wallet, Calculator } from "lucide-react";
-import { DailyTrendChart } from "@/components/charts/daily-trend-chart";
+import { KpiCard } from "@/design-system/components/kpi-card";
+import { DailyTrendCard } from "@/features/sales/components/daily-trend-card";
+import { DailySalesTable } from "@/features/sales/components/daily-sales-table";
 import { useDailySummary } from "@/features/sales/hooks/use-daily-summary";
-import { formatCurrency, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
+import { formatCurrency, formatCurrencyCompact, formatInteger, formatPercent, isoDateDaysAgo, todayIsoDate } from "@/lib/format";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
 import type { SalesFilters } from "@/features/sales/types/sales.types";
 
+// Ventas › Resumen. Diseño de Visitas: encabezado compacto, tarjetas,
+// tendencia diaria con promedio y la tabla por día.
 export default function DashboardPage() {
   const { defaultPosConfigId } = useVendedorStoreFilter();
   const [filters, setFilters] = useState<SalesFilters>({
@@ -20,22 +23,31 @@ export default function DashboardPage() {
   });
 
   const dailySummary = useDailySummary(filters);
-  const data = dailySummary.data ?? [];
+  const data = useMemo(() => dailySummary.data ?? [], [dailySummary.data]);
 
   const totals = useMemo(() => {
-    const points = dailySummary.data ?? [];
-    const totalRevenue = points.reduce((sum, point) => sum + point.totalRevenue, 0);
-    const totalTax = points.reduce((sum, point) => sum + point.totalTax, 0);
-    const totalOrders = points.reduce((sum, point) => sum + point.orderCount, 0);
-    const netRevenue = totalRevenue - totalTax;
-    const averageSale = totalOrders > 0 ? totalRevenue / totalOrders : 0;
-    return { totalRevenue, totalTax, netRevenue, averageSale };
-  }, [dailySummary.data]);
+    const totalRevenue = data.reduce((sum, point) => sum + point.totalRevenue, 0);
+    const totalTax = data.reduce((sum, point) => sum + point.totalTax, 0);
+    const totalOrders = data.reduce((sum, point) => sum + point.orderCount, 0);
+    const daysWithSales = data.filter((point) => point.totalRevenue > 0).length;
+    return {
+      totalRevenue,
+      totalTax,
+      totalOrders,
+      netRevenue: totalRevenue - totalTax,
+      averageSale: totalOrders > 0 ? totalRevenue / totalOrders : 0,
+      averagePerDay: daysWithSales > 0 ? totalRevenue / daysWithSales : 0,
+      daysWithSales,
+    };
+  }, [data]);
+
+  const state = { isLoading: dailySummary.isLoading, isError: dailySummary.isError };
 
   return (
     <div className="flex flex-col gap-6">
       <SalesFiltersBar
         page="resumen"
+        guide="inline"
         filters={filters}
         onChange={setFilters}
         actions={
@@ -58,48 +70,41 @@ export default function DashboardPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile
-          icon={DollarSign}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <KpiCard
           label="Ingresos totales"
+          icon={DollarSign}
           value={formatCurrency(totals.totalRevenue)}
-          isLoading={dailySummary.isLoading}
-          isError={dailySummary.isError}
+          footnote={`${formatInteger(totals.totalOrders)} órdenes en ${totals.daysWithSales} días`}
+          {...state}
         />
-        <StatTile
-          icon={Receipt}
+        <KpiCard
           label="Impuestos (IVA)"
+          icon={Receipt}
           value={formatCurrency(totals.totalTax)}
-          isLoading={dailySummary.isLoading}
-          isError={dailySummary.isError}
+          footnote={totals.totalRevenue > 0 ? `${formatPercent(totals.totalTax / totals.totalRevenue)} de los ingresos` : "Sin ventas en el rango"}
+          {...state}
         />
-        <StatTile
-          icon={Wallet}
-          label="Ingresos netos"
-          value={formatCurrency(totals.netRevenue)}
-          isLoading={dailySummary.isLoading}
-          isError={dailySummary.isError}
-        />
-        <StatTile
-          icon={Calculator}
-          label="Venta promedio"
-          value={formatCurrency(totals.averageSale)}
-          isLoading={dailySummary.isLoading}
-          isError={dailySummary.isError}
-        />
+        <KpiCard label="Ingresos netos" icon={Wallet} value={formatCurrency(totals.netRevenue)} footnote="Ingresos sin IVA" {...state} />
+        <KpiCard label="Venta promedio" icon={Calculator} value={formatCurrency(totals.averageSale)} footnote="Por orden" {...state} />
       </div>
 
-      <DailyTrendChart
+      <DailyTrendCard
         data={data}
+        metricKey="totalRevenue"
+        seriesLabel="Ventas"
+        title="Ventas por día"
+        description="Ingresos brutos de cada día"
+        icon={DollarSign}
+        formatValue={formatCurrency}
+        formatAxisValue={formatCurrencyCompact}
+        average={totals.averagePerDay}
+        emptyLabel="Sin ventas en el rango seleccionado"
         isLoading={dailySummary.isLoading}
         errorMessage={dailySummary.error?.message}
-        title="Ventas por día"
-        subtitle="Ingresos brutos"
-        metricKey="totalRevenue"
-        formatValue={formatCurrency}
-        emptyLabel="Sin ventas en el rango seleccionado"
-        tableValueLabel="Ingresos"
       />
+
+      <DailySalesTable data={data} isLoading={dailySummary.isLoading} />
     </div>
   );
 }

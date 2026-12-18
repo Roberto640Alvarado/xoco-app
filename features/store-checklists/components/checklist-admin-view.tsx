@@ -1,12 +1,11 @@
 "use client";
 
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
-import { AlertTriangle, ConciergeBell, UserCog } from "lucide-react";
+import { AlertTriangle, CalendarCheck, ConciergeBell, UserCog } from "lucide-react";
 import { cn } from "cn";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NoticeCard } from "@/design-system/components/notice-card";
-import { Panel } from "@/design-system/components/panel";
 import { SectionCard } from "@/design-system/components/section-card";
 import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { useChecklistWeek } from "../hooks/use-checklist-week";
@@ -15,6 +14,7 @@ import type { ChecklistLevel, ChecklistWeek } from "../types/store-checklists.ty
 import { ChecklistDayDialog } from "./checklist-day-dialog";
 import { ChecklistTemplatesEditor } from "./checklist-templates-editor";
 import { COMPLIANCE_LEGEND, ComplianceGrid } from "./compliance-grid";
+import { ChecklistWeekKpis } from "./checklist-week-kpis";
 
 const VIEWS = ["cumplimiento", "plantilla"] as const;
 
@@ -44,7 +44,7 @@ export function ChecklistAdminView({ level }: { level: ChecklistLevel }) {
   const today = data?.today ?? new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <SectionCard icon={level === "SERVICIO" ? ConciergeBell : UserCog} title={`Lista de ${LEVEL_LABEL[level]}`} description={DESCRIPTION[level]}>
         <SegmentedControl
           ariaLabel="Vista"
@@ -60,11 +60,20 @@ export function ChecklistAdminView({ level }: { level: ChecklistLevel }) {
       {vista === "plantilla" ? (
         <ChecklistTemplatesEditor level={level} />
       ) : (
-        <Panel
-          title="Semana por tienda"
-          description="Toca un día para ver qué se hizo y las notas."
-          action={
-            data ? (
+        <>
+        <ChecklistWeekKpis week={data} level={level} isLoading={week.isLoading} isError={week.isError} />
+        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+                <CalendarCheck className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-foreground">Semana por tienda</h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">Toca un día para ver qué se hizo y las notas.</p>
+              </div>
+            </div>
+            {data ? (
               <MonthNavigator
                 label={weekLabel(data)}
                 capitalizeLabel={false}
@@ -74,10 +83,9 @@ export function ChecklistAdminView({ level }: { level: ChecklistLevel }) {
                 previousLabel="Semana anterior"
                 nextLabel="Semana siguiente"
               />
-            ) : null
-          }
-        >
-          <div className="flex flex-col gap-4">
+            ) : null}
+          </div>
+          <div className="flex flex-col gap-4 border-t border-border pt-4">
             {week.isLoading && <Skeleton className="h-48 rounded-xl" />}
             {week.isError && <NoticeCard tone="warning" icon={AlertTriangle} title="No se pudo cargar la semana" description={(week.error as { message?: string }).message ?? "Intenta de nuevo."} />}
             {data &&
@@ -95,7 +103,8 @@ export function ChecklistAdminView({ level }: { level: ChecklistLevel }) {
               ))}
             </ul>
           </div>
-        </Panel>
+        </section>
+        </>
       )}
 
       <ChecklistDayDialog

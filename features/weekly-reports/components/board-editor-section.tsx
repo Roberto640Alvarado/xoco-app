@@ -1,5 +1,6 @@
 "use client";
 
+import { PageGuideBar } from "@/features/page-guide/components/page-guide-bar";
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, BarChart3, Bot, CheckCircle2, ClipboardPen, CloudUpload, Eye, EyeOff, FileText, ListChecks, Loader2, PenLine, RefreshCw, Send, Store as StoreIcon, Undo2, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -70,17 +71,17 @@ function StepSection({ step, icon: Icon, title, description, aside, tourId, id, 
     <section id={id} aria-labelledby={`${id ?? `paso-${step}`}-titulo`} data-tour={tourId}
       className={cn("scroll-mt-40 rounded-2xl border bg-card p-4 shadow-xs transition-[border-color,box-shadow] duration-700 sm:p-5", highlight ? "border-primary shadow-[0_0_0_4px] shadow-primary/20" : "border-border")}
     >
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground" aria-hidden="true">
-            {step}
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+            <Icon className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 id={`${id ?? `paso-${step}`}-titulo`} className="flex items-center gap-2 text-base font-semibold text-foreground">
-              <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <h2 id={`${id ?? `paso-${step}`}-titulo`} className="flex flex-wrap items-center gap-2 text-base font-semibold text-foreground">
               {title}
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">Paso {step}</span>
             </h2>
-            <p className="text-sm text-muted-foreground">{description}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
           </div>
         </div>
         {aside}
@@ -257,6 +258,7 @@ export const BoardEditorSection = forwardRef<ReportEditorHandle, BoardEditorSect
       {/* Barra de acciones: siempre a la vista mientras se baja por la página. */}
       <section
         aria-label="Estado y acciones del informe"
+        data-tour="report-header"
         className="sticky top-14 z-20 flex flex-col gap-3 rounded-2xl border border-border bg-card/95 px-3 py-2 shadow-sm backdrop-blur sm:px-4 lg:flex-row lg:items-center lg:justify-between supports-[backdrop-filter]:bg-card/85"
       >
         {/* Izquierda: título, tienda, semana, estado y guardado (encabezado y barra en una sola tarjeta). */}
@@ -290,6 +292,7 @@ export const BoardEditorSection = forwardRef<ReportEditorHandle, BoardEditorSect
             {done ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : republish ? <CloudUpload className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
             {done ? "Publicado" : publishLabel}
           </Button>
+          <PageGuideBar page="pizarra-semanal" variant="inline" />
         </div>
       </section>
 

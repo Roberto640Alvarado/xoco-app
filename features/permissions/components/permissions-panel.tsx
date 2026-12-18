@@ -14,7 +14,7 @@ export function PermissionsPanel() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ReportHeader page="admin-permisos">
+      <ReportHeader page="admin-permisos" guide="inline">
         <PermissionsRoleTabs value={role} onChange={setRole} />
       </ReportHeader>
       <PermissionsModuleList role={role} />

@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Clock, Coins, Database, Hash, History, KeyRound, MessageSquareText, Receipt, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { CardHeading } from "@/design-system/components/card-heading";
+import { KpiCard } from "@/design-system/components/kpi-card";
+import { Bot, ChartColumnBig, Clock, Coins, Database, Hash, ListOrdered, MessageSquareText, Receipt, SlidersHorizontal, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/design-system/components/section-card";
 import { InfoBadge } from "@/design-system/components/info-badge";
@@ -58,27 +61,6 @@ const STATUS_BADGE: Record<AiUsageItem["status"], { tone: "success" | "danger" |
   DETENIDA: { tone: "neutral", label: "Detenida" },
 };
 
-function Kpi({ icon: Icon, label, value, detail, loading }: { icon: LucideIcon; label: string; value: string; detail?: string; loading: boolean }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card p-4">
-      <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-        </span>
-        {label}
-      </span>
-      {loading ? (
-        <Skeleton className="h-7 w-24" />
-      ) : (
-        <span className="truncate text-xl font-semibold tabular-nums text-foreground sm:text-2xl" title={value}>
-          {value}
-        </span>
-      )}
-      {detail && !loading && <span className="truncate text-xs text-muted-foreground">{detail}</span>}
-    </div>
-  );
-}
-
 function ProviderLegend() {
   return (
     <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -94,28 +76,10 @@ function ProviderLegend() {
   );
 }
 
-function DayTooltip({ active, payload, label }: { active?: boolean; payload?: { dataKey?: string; value?: number }[]; label?: string }) {
-  if (!active || !payload?.length || !label) return null;
-  const total = payload.reduce((sum, item) => sum + (item.value ?? 0), 0);
-  return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-md">
-      <p className="mb-1 font-semibold text-foreground">{formatShortDate(label)}</p>
-      {payload.map((item) => {
-        const provider = PROVIDER[item.dataKey as AiProviderKey];
-        if (!provider) return null;
-        return (
-          <p key={provider.key} className="flex items-center gap-1.5 text-muted-foreground">
-            <span style={{ color: provider.color }}>
-              <ProviderIcon provider={provider.key} className="size-3" />
-            </span>
-            {provider.label}: <span className="font-medium text-foreground">{formatUsd(item.value ?? 0)}</span>
-          </p>
-        );
-      })}
-      <p className="mt-1 border-t border-border pt-1 font-medium text-foreground">Total: {formatUsd(total)}</p>
-    </div>
-  );
-}
+const dayChartConfig = {
+  claude: { label: "Claude", color: "#c46a4a" },
+  openai: { label: "ChatGPT", color: "#2f9e72" },
+} satisfies ChartConfig;
 
 // Xoco IA → Gasto (solo Super admin): cuánto se lleva gastado en Xoco IA,
 // por día, por IA y por usuario, y el registro de consultas (sin el texto de
@@ -151,14 +115,15 @@ export function AiUsageView() {
     return user ? user.userName ?? user.userEmail : "Usuario";
   };
 
-  const activeChips = [
-    { key: "periodo", label: PRESET_LABEL[preset], icon: <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" /> },
-    ...(provider !== "todas"
-      ? [{ key: "ia", label: PROVIDER[provider].label, icon: <span style={{ color: PROVIDER[provider].color }}><ProviderIcon provider={provider} className="size-3.5" /></span> }]
-      : []),
-    { key: "llaves", label: SCOPE_LABEL[scope], icon: scope === "todo" ? <History className="size-3.5 text-muted-foreground" aria-hidden="true" /> : <KeyRound className="size-3.5 text-muted-foreground" aria-hidden="true" /> },
-    ...(userId !== ALL_USERS ? [{ key: "usuario", label: userLabel(userId), icon: <Users className="size-3.5 text-muted-foreground" aria-hidden="true" /> }] : []),
-  ];
+  // Lo que se está viendo, en una línea bajo el título (los filtros se cambian en el modal).
+  const filtersSummary = [
+    PRESET_LABEL[preset],
+    provider !== "todas" ? PROVIDER[provider].label : null,
+    SCOPE_LABEL[scope].toLowerCase(),
+    userId !== ALL_USERS ? userLabel(userId) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const changedCount = (Object.keys(DEFAULT_USAGE_FILTERS) as (keyof UsageFilterValues)[]).filter((key) => filtersState[key] !== DEFAULT_USAGE_FILTERS[key]).length;
 
   function resetPage<T>(setter: (value: T) => void) {
@@ -169,29 +134,13 @@ export function AiUsageView() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <SectionCard icon={Coins} title="Gasto de IA" description="Cuánto se ha gastado en Xoco IA: por día, por IA y por usuario.">
-        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-          <ul className="flex flex-wrap items-center gap-1.5" aria-label="Filtros aplicados">
-            {activeChips.map((chip) => (
-              <li key={chip.key}>
-                <button
-                  type="button"
-                  onClick={() => setFiltersOpen(true)}
-                  className="flex h-8 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                >
-                  {chip.icon}
-                  {chip.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <Button type="button" variant="outline" size="sm" onClick={() => setFiltersOpen(true)} className="h-8 gap-1.5">
-            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-            Filtros
-            {changedCount > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">{changedCount}</span>}
-          </Button>
-        </div>
+    <div className="flex flex-col gap-6">
+      <SectionCard icon={Coins} title="Gasto de IA" description={`Lo gastado en Xoco IA · ${filtersSummary}`}>
+        <Button type="button" variant="outline" size="sm" onClick={() => setFiltersOpen(true)} className="gap-1.5">
+          <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+          Filtros
+          {changedCount > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">{changedCount}</span>}
+        </Button>
       </SectionCard>
 
       <AiUsageFiltersDialog
@@ -213,52 +162,73 @@ export function AiUsageView() {
       )}
 
       {/* Números clave */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={Coins} label="Gasto" value={totals ? formatUsd(totals.costUsd) : "—"} detail="Estimado en dólares" loading={isLoading} />
-        <Kpi
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <KpiCard icon={Coins} label="Gasto" value={totals ? formatUsd(totals.costUsd) : "—"} footnote="Estimado en dólares" isLoading={isLoading} />
+        <KpiCard
           icon={MessageSquareText}
           label="Consultas"
           value={totals ? formatInteger(totals.queries) : "—"}
-          detail={totals?.errors ? `${totals.errors} con error` : "Preguntas a Xoco IA"}
-          loading={isLoading}
+          footnote={totals?.errors ? `${totals.errors} con error` : "Preguntas a Xoco IA"}
+          tone={totals?.errors ? "down" : "muted"}
+          isLoading={isLoading}
         />
-        <Kpi icon={Receipt} label="Promedio" value={totals ? formatUsd(totals.averageCostUsd) : "—"} detail="Por consulta" loading={isLoading} />
-        <Kpi
+        <KpiCard icon={Receipt} label="Promedio" value={totals ? formatUsd(totals.averageCostUsd) : "—"} footnote="Por consulta" isLoading={isLoading} />
+        <KpiCard
           icon={Hash}
           label="Tokens"
           value={totals ? compact.format(totals.inputTokens + totals.outputTokens) : "—"}
-          detail={totals ? `${compact.format(totals.inputTokens)} entrada · ${compact.format(totals.outputTokens)} salida` : undefined}
-          loading={isLoading}
+          footnote={totals ? `${compact.format(totals.inputTokens)} entrada · ${compact.format(totals.outputTokens)} salida` : undefined}
+          isLoading={isLoading}
         />
       </div>
 
       {/* Gasto por día + por IA */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-foreground">Gasto por día</h2>
-            <ProviderLegend />
-          </div>
+        <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+          <CardHeading icon={ChartColumnBig} title="Gasto por día" description="Lo que costó cada día, por IA." action={<ProviderLegend />} />
           {isLoading ? (
             <ChartSkeleton height={240} />
           ) : (
-          <div className="h-60">
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer config={dayChartConfig} className="aspect-auto h-60 w-full">
               <BarChart data={data?.byDay ?? []} margin={{ left: 4, right: 4, top: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={formatShortDate} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-                <YAxis tickFormatter={(value: number) => formatUsd(value)} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={64} />
-                <Tooltip content={<DayTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
-                <Bar dataKey="claude" name="Claude" stackId="g" fill={PROVIDER.claude.color} maxBarSize={36} />
-                <Bar dataKey="openai" name="ChatGPT" stackId="g" fill={PROVIDER.openai.color} radius={[4, 4, 0, 0]} maxBarSize={36} />
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="date" tickFormatter={formatShortDate} tickLine={false} axisLine={false} tickMargin={10} interval="preserveStartEnd" />
+                <YAxis tickFormatter={(value: number) => formatUsd(value)} tickLine={false} axisLine={false} width={64} />
+                <ChartTooltip
+                  cursor={{ fill: "var(--muted)", opacity: 0.7 }}
+                  content={
+                    <ChartTooltipContent
+                      indicator="dot"
+                      labelFormatter={(_, payload) => {
+                        const date = payload?.[0]?.payload?.date as string | undefined;
+                        return date ? formatShortDate(date) : "";
+                      }}
+                      formatter={(value, name) => {
+                        const provider = PROVIDER[name as AiProviderKey];
+                        return (
+                          <div className="flex w-full items-center justify-between gap-4">
+                            <span className="flex items-center gap-1.5 text-muted-foreground">
+                              <span style={{ color: provider?.color }}>
+                                <ProviderIcon provider={name as AiProviderKey} className="size-3" />
+                              </span>
+                              {provider?.label ?? String(name)}
+                            </span>
+                            <span className="font-mono font-medium tabular-nums text-foreground">{formatUsd(Number(value))}</span>
+                          </div>
+                        );
+                      }}
+                    />
+                  }
+                />
+                <Bar dataKey="claude" stackId="g" fill="var(--color-claude)" stroke="var(--card)" strokeWidth={1} maxBarSize={36} />
+                <Bar dataKey="openai" stackId="g" fill="var(--color-openai)" stroke="var(--card)" strokeWidth={1} radius={[4, 4, 0, 0]} maxBarSize={36} />
               </BarChart>
-            </ResponsiveContainer>
-          </div>
+            </ChartContainer>
           )}
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-          <h2 className="text-sm font-semibold text-foreground">Por IA</h2>
+        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+          <CardHeading icon={Bot} title="Por IA" description="Gasto y consultas de cada una." />
           {isLoading && [0, 1].map((index) => <Skeleton key={index} className="h-12 w-full rounded-lg" />)}
           {!isLoading && PROVIDERS.map((item) => {
             const row = data?.byProvider.find((entry) => entry.provider === item.key);
@@ -304,11 +274,8 @@ export function AiUsageView() {
       <AiKeyHistory periods={data?.keyPeriods} loading={isLoading} providers={provider === "todas" ? PROVIDERS : PROVIDERS.filter((item) => item.key === provider)} formatUsd={formatUsd} />
 
       {/* Por usuario */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          Por usuario
-        </h2>
+      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+        <CardHeading icon={Users} title="Por usuario" description="Toca un usuario para ver solo sus consultas en el registro." />
         {isLoading ? (
           <div className="grid gap-2 md:grid-cols-2">
             {[0, 1].map((index) => (
@@ -349,11 +316,13 @@ export function AiUsageView() {
       </section>
 
       {/* Registro de consultas */}
-      <section className="overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <h2 className="text-sm font-semibold text-foreground">Registro de consultas</h2>
-          {userId !== ALL_USERS && <span className="text-xs text-muted-foreground">De {userLabel(userId)}</span>}
-        </div>
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+        <CardHeading
+          icon={ListOrdered}
+          title="Registro de consultas"
+          description={userId !== ALL_USERS ? `Solo las de ${userLabel(userId)}.` : "Cada pregunta a Xoco IA con su costo, tokens y estado."}
+          className="p-4 sm:p-5"
+        />
 
         {/* Celular: tarjetas */}
         <ul className="flex flex-col divide-y divide-border border-t border-border md:hidden">

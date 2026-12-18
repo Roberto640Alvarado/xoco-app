@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChangeIndicator } from "./change-indicator";
+import { PERIOD_A_COLOR, PERIOD_B_COLOR } from "@/lib/chart-colors";
 
 interface ComparisonStatProps {
   label: string;
@@ -30,7 +31,7 @@ function PeriodTag({ color, children }: { color: string; children: string }) {
 
 /**
  * Tarjeta de número con comparación: cada valor lleva el nombre de su
- * período y el mismo punto de color que la gráfica (azul = período A, gris =
+ * período y el mismo punto de color que la gráfica (café = período A, gris =
  * período B). El principal va en grande con su cambio; el comparado, debajo
  * y más chico. Misma forma que StatTile para convivir en la misma fila.
  */
@@ -68,14 +69,14 @@ export function ComparisonStat({
       ) : (
         <>
           <div className="flex flex-col gap-1">
-            <PeriodTag color="var(--color-chart-1)">{valueLabel}</PeriodTag>
+            <PeriodTag color={PERIOD_A_COLOR}>{valueLabel}</PeriodTag>
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-2xl font-semibold tracking-tight text-foreground">{value}</p>
               <ChangeIndicator diff={change.diff} pct={change.pct} />
             </div>
           </div>
           <div className="flex items-end justify-between gap-3 border-t border-border pt-3">
-            <PeriodTag color="var(--color-chart-2)">{compareLabel}</PeriodTag>
+            <PeriodTag color={PERIOD_B_COLOR}>{compareLabel}</PeriodTag>
             <p className="shrink-0 text-sm font-medium tabular-nums text-foreground">{compareValue}</p>
           </div>
         </>

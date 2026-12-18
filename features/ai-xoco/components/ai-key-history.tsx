@@ -1,5 +1,6 @@
 "use client";
 
+import { CardHeading } from "@/design-system/components/card-heading";
 import { History, KeyRound, Server } from "lucide-react";
 import { cn } from "cn";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,14 +42,8 @@ function periodRange(period: AiKeyPeriod): string {
 export function AiKeyHistory({ periods, loading, providers, formatUsd }: AiKeyHistoryProps) {
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <History className="size-4 text-muted-foreground" aria-hidden="true" />
-          Historial de llaves
-        </h2>
-        <span className="text-xs text-muted-foreground">Gasto de todo el tiempo por llave</span>
-      </div>
+    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+      <CardHeading icon={History} title="Historial de llaves" description="Gasto de todo el tiempo por cada llave que se ha usado." />
 
       {loading && (
         <div className="grid gap-3 md:grid-cols-2">

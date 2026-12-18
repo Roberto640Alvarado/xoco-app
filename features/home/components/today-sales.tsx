@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { motion, useReducedMotion } from "framer-motion";
-import { Clock, Flame, Receipt, RefreshCw, ShoppingBag, TrendingDown, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
+import { Flame, Receipt, RefreshCw, ShoppingBag, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChartSkeleton } from "@/components/ui/chart-skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,11 +11,13 @@ import { formatCurrency, formatCurrencyCompact, formatInteger } from "@/lib/form
 import { cn } from "@/lib/utils";
 import type { ApiError } from "@/lib/api/client";
 import { useTodaySales } from "../hooks/use-today-sales";
+import { PERIOD_A_COLOR, PERIOD_B_COLOR } from "@/lib/chart-colors";
+import { KpiCard } from "@/design-system/components/kpi-card";
 import type { TodayHour, TodayStore, TodaySummary } from "../types/today-sales.types";
 
-const TODAY = "var(--color-chart-1)";
+const TODAY = PERIOD_A_COLOR;
 const ALL = "todas";
-const LAST_WEEK = "var(--color-chart-2)";
+const LAST_WEEK = PERIOD_B_COLOR;
 
 function hourLabel(hour: number): string {
   if (hour === 0) return "12 a.m.";
@@ -50,35 +52,28 @@ function Change({ value, compact = false }: { value: number | null; compact?: bo
   );
 }
 
-function Kpi({ icon: Icon, label, value, children }: { icon: LucideIcon; label: string; value: string; children?: React.ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4">
-      <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <Icon className="h-4 w-4" aria-hidden="true" />
-        {label}
-      </span>
-      <span className="truncate text-2xl font-semibold tabular-nums text-foreground">{value}</span>
-      {children}
-    </div>
-  );
-}
-
 function HourTooltip({ active, payload, label }: { active?: boolean; payload?: { dataKey?: string; value?: number; payload?: TodayHour }[]; label?: number }) {
   if (!active || !payload?.length || label === undefined) return null;
   const slot = payload[0]?.payload;
   return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-md">
-      <p className="mb-1 font-semibold text-foreground">
+    <div className="grid min-w-[10rem] gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
+      <p className="font-medium text-foreground">
         {hourLabel(label)} – {hourLabel((label + 1) % 24)}
       </p>
-      <p className="flex items-center gap-1.5 text-muted-foreground">
-        <span className="h-2 w-2 rounded-sm" style={{ background: TODAY }} />
-        Hoy: <span className="font-medium text-foreground">{formatCurrency(slot?.total ?? 0)}</span> · {slot?.orders ?? 0} órdenes
-      </p>
-      <p className="flex items-center gap-1.5 text-muted-foreground">
-        <span className="h-0.5 w-3" style={{ background: LAST_WEEK }} />
-        Semana pasada: <span className="font-medium text-foreground">{formatCurrency(slot?.lastWeekTotal ?? 0)}</span>
-      </p>
+      <div className="flex items-center justify-between gap-4">
+        <span className="flex items-center gap-1.5 text-muted-foreground">
+          <span className="size-2.5 rounded-[2px]" style={{ background: TODAY }} aria-hidden="true" />
+          Hoy · {slot?.orders ?? 0} órdenes
+        </span>
+        <span className="font-mono font-medium tabular-nums text-foreground">{formatCurrency(slot?.total ?? 0)}</span>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <span className="flex items-center gap-1.5 text-muted-foreground">
+          <span className="h-0.5 w-2.5 border-t-2 border-dashed" style={{ borderColor: LAST_WEEK }} aria-hidden="true" />
+          Semana pasada
+        </span>
+        <span className="font-mono font-medium tabular-nums text-foreground">{formatCurrency(slot?.lastWeekTotal ?? 0)}</span>
+      </div>
     </div>
   );
 }
@@ -89,10 +84,10 @@ function HourlyChart({ byHour, currentHour, height = "h-56" }: { byHour: TodayHo
     <div className={cn("w-full", height)}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ left: 0, right: 4, top: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+          <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
           <XAxis dataKey="hour" tickFormatter={hourLabel} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
           <YAxis tickFormatter={(value: number) => formatCurrencyCompact(value)} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={56} />
-          <Tooltip content={<HourTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
+          <Tooltip content={<HourTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.7 }} />
           <Bar dataKey="total" name="Hoy" fill={TODAY} radius={[4, 4, 0, 0]} maxBarSize={34} />
           <Line dataKey="lastWeekTotal" name="Semana pasada" type="monotone" stroke={LAST_WEEK} strokeWidth={2} strokeDasharray="5 4" dot={false} />
         </ComposedChart>
@@ -116,10 +111,12 @@ function Legend() {
   );
 }
 
+function weekdayOf(date?: string): string {
+  return date ? new Intl.DateTimeFormat("es-SV", { weekday: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)) : "";
+}
+
 function Header({ asOf, lastWeekDate, refetch, fetching }: { asOf?: string; lastWeekDate?: string; refetch: () => void; fetching: boolean }) {
-  const weekday = lastWeekDate
-    ? new Intl.DateTimeFormat("es-SV", { weekday: "long", timeZone: "UTC" }).format(new Date(`${lastWeekDate}T12:00:00Z`))
-    : "";
+  const weekday = weekdayOf(lastWeekDate);
   return (
     <div className="flex flex-wrap items-end justify-between gap-2">
       <div>
@@ -146,22 +143,30 @@ function Header({ asOf, lastWeekDate, refetch, fetching }: { asOf?: string; last
   );
 }
 
-function Kpis({ summary }: { summary: TodaySummary }) {
+function Kpis({ summary, weekday }: { summary: TodaySummary; weekday: string }) {
+  const change = summary.changePct;
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <Kpi icon={Wallet} label="Vendido hoy" value={formatCurrency(summary.total)}>
-        <Change value={summary.changePct} />
-      </Kpi>
-      <Kpi icon={ShoppingBag} label="Órdenes" value={formatInteger(summary.orders)}>
-        <span className="text-xs text-muted-foreground">Semana pasada a esta hora: {formatCurrency(summary.lastWeekToNow)}</span>
-      </Kpi>
-      <Kpi icon={Receipt} label="Ticket promedio" value={formatCurrency(summary.averageTicket)} />
-      <Kpi icon={Flame} label="Hora más fuerte" value={summary.bestHour === null ? "—" : `${hourLabel(summary.bestHour)}`}>
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Clock className="h-3 w-3" aria-hidden="true" />
-          Última venta: {summary.lastOrderTime ?? "sin ventas aún"}
-        </span>
-      </Kpi>
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <KpiCard
+        icon={Wallet}
+        label="Vendido hoy"
+        value={formatCurrency(summary.total)}
+        footnote={change === null ? "Sin datos de la semana pasada" : `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(1)}% contra el ${weekday} pasado`}
+        tone={change === null ? "muted" : change >= 0 ? "up" : "down"}
+      />
+      <KpiCard
+        icon={ShoppingBag}
+        label="Órdenes"
+        value={formatInteger(summary.orders)}
+        footnote={`Semana pasada a esta hora: ${formatCurrency(summary.lastWeekToNow)}`}
+      />
+      <KpiCard icon={Receipt} label="Ticket promedio" value={formatCurrency(summary.averageTicket)} footnote="Venta entre órdenes de hoy" />
+      <KpiCard
+        icon={Flame}
+        label="Hora más fuerte"
+        value={summary.bestHour === null ? "—" : `${hourLabel(summary.bestHour)}`}
+        footnote={`Última venta: ${summary.lastOrderTime ?? "sin ventas aún"}`}
+      />
     </div>
   );
 }
@@ -204,7 +209,7 @@ function StoreCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: rank * 0.05 }}
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors",
+        "flex flex-col gap-3 rounded-2xl border bg-card p-4 text-left shadow-xs transition-colors",
         selected ? "border-[#7b4a30] ring-1 ring-[#7b4a30]/40" : "border-border hover:border-foreground/20",
       )}
     >
@@ -252,7 +257,7 @@ function LoadingBlock({ stores = false }: { stores?: boolean }) {
           ))}
         </div>
       )}
-      <div className="rounded-2xl border border-border bg-card p-4">
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
         <Skeleton className="mb-3 h-5 w-40" />
         <ChartSkeleton height={224} />
       </div>
@@ -278,7 +283,7 @@ export function TodaySalesAllStores() {
         <LoadingBlock stores />
       ) : (
         <>
-          <Kpis summary={data.totals} />
+          <Kpis summary={data.totals} weekday={weekdayOf(data.lastWeekDate)} />
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {data.stores.map((store, index) => (
               <StoreCard
@@ -292,7 +297,7 @@ export function TodaySalesAllStores() {
               />
             ))}
           </div>
-          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-semibold text-foreground">Por hora</h3>
@@ -342,8 +347,8 @@ export function TodaySalesMyStore() {
         <LoadingBlock />
       ) : (
         <>
-          <Kpis summary={store ?? data.totals} />
-          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+          <Kpis summary={store ?? data.totals} weekday={weekdayOf(data.lastWeekDate)} />
+          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-foreground">Ventas por hora{store ? ` · ${store.storeName}` : ""}</h3>
               <Legend />

@@ -1,8 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { StatTile } from "@/components/ui/stat-tile";
-import { Users, Target, CheckCircle2 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { StoreSelect } from "@/components/filters/store-select";
@@ -10,7 +8,6 @@ import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { useStores } from "@/features/sales/hooks/use-stores";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
 import { useGoalsSummary } from "@/features/goals/hooks/use-goals-summary";
-import { formatInteger, formatPercent } from "@/lib/format";
 import {
   currentMonthRef,
   isSameMonth,
@@ -24,6 +21,8 @@ import { useDailyTrafficByStore } from "../hooks/use-daily-traffic-by-store";
 import { DailyTrafficComparisonChart } from "./daily-traffic-comparison-chart";
 import { DailyTrafficTable } from "./daily-traffic-table";
 import { StoreDailyTrafficChart } from "./store-daily-traffic-chart";
+import { DailyTrafficKpis } from "./daily-traffic-kpis";
+import { monthTrafficStats } from "../lib/month-traffic-stats";
 
 
 // Mismo criterio que TrafficGoalsTable (features/goals/): si falta el dato
@@ -87,11 +86,15 @@ export function DailyTrafficView() {
     setAnchor((current) => nextMonthOf(current));
   }
 
+  const currentStats = useMemo(() => monthTrafficStats(traffic.anchor.data), [traffic.anchor.data]);
+  const previousStats = useMemo(() => monthTrafficStats(traffic.prev1.data), [traffic.prev1.data]);
+
+
   const comparisonTitle = `Comportamiento del tráfico ${monthName(traffic.prev1.monthRef)} vrs ${monthName(traffic.anchor.monthRef)}`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <ReportHeader page="trafico-diario">
+    <div className="flex flex-col gap-6">
+      <ReportHeader page="trafico-diario" guide="inline">
         <MonthNavigator
           label={formatMonthLabel(anchor)}
           onPrevious={goToPreviousMonth}
@@ -125,26 +128,26 @@ export function DailyTrafficView() {
         />
       </ReportHeader>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile
-          icon={Users}
-          label="Visitas a la fecha (mes ancla)"
-          value={formatInteger(monthGoal?.actualOrders ?? 0)}
-          isLoading={goals.isLoading}
-        />
-        <StatTile
-          icon={Target}
-          label="Meta del mes"
-          value={monthGoal?.targetOrders != null ? formatInteger(monthGoal.targetOrders) : "—"}
-          isLoading={goals.isLoading}
-        />
-        <StatTile
-          icon={CheckCircle2}
-          label="Alcance de meta"
-          value={formatPercent(monthGoal?.reachPercent ?? null)}
-          isLoading={goals.isLoading}
-        />
-      </div>
+      <DailyTrafficKpis
+        goal={monthGoal}
+        goalLoading={goals.isLoading}
+        current={currentStats}
+        previous={previousStats}
+        previousMonthName={monthName(traffic.prev1.monthRef).toLowerCase()}
+        trafficLoading={traffic.anchor.isLoading || traffic.prev1.isLoading}
+        trafficError={traffic.anchor.isError}
+      />
+
+      <DailyTrafficComparisonChart
+        title={comparisonTitle}
+        olderLabel={monthName(traffic.prev1.monthRef)}
+        recentLabel={monthName(traffic.anchor.monthRef)}
+        olderPoints={traffic.prev1.data}
+        recentPoints={traffic.anchor.data}
+        isLoading={traffic.prev1.isLoading || traffic.anchor.isLoading}
+      />
+
+      <StoreDailyTrafficChart series={byStore.data} isLoading={byStore.isLoading} monthLabel={traffic.anchor.label} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <DailyTrafficTable
@@ -170,16 +173,6 @@ export function DailyTrafficView() {
         />
       </div>
 
-      <DailyTrafficComparisonChart
-        title={comparisonTitle}
-        olderLabel={monthName(traffic.prev1.monthRef)}
-        recentLabel={monthName(traffic.anchor.monthRef)}
-        olderPoints={traffic.prev1.data}
-        recentPoints={traffic.anchor.data}
-        isLoading={traffic.prev1.isLoading || traffic.anchor.isLoading}
-      />
-
-      <StoreDailyTrafficChart series={byStore.data} isLoading={byStore.isLoading} monthLabel={traffic.anchor.label} />
     </div>
   );
 }

@@ -14,7 +14,7 @@ export function UsersView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ReportHeader page="admin-usuarios">
+      <ReportHeader page="admin-usuarios" guide="inline">
         <Button type="button" onClick={() => setCreateOpen(true)}>
           <UserPlus aria-hidden="true" />
           Agregar usuario

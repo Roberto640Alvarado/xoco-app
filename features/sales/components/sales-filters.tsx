@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
+import type { PageGuideVariant } from "@/features/page-guide/components/page-guide-bar";
 import type { ReportPageKey } from "@/features/page-guide/content";
 import { DateRangeFilter } from "@/components/filters/date-range-filter";
 import { StoreSelect } from "@/components/filters/store-select";
@@ -18,14 +19,16 @@ interface SalesFiltersBarProps {
   /** Slot para acciones extra en la misma fila (ej. ExportExcelButton) —
    * cada página decide qué exportar, este componente solo filtra. */
   actions?: ReactNode;
+  /** Cómo se muestra el tour guiado (ver ReportHeader). */
+  guide?: PageGuideVariant;
 }
 
-export function SalesFiltersBar({ page, filters, onChange, actions }: SalesFiltersBarProps) {
+export function SalesFiltersBar({ page, filters, onChange, actions, guide }: SalesFiltersBarProps) {
   const { data: stores, isLoading: storesLoading } = useStores();
   const { isVendedor } = useVendedorStoreFilter();
 
   return (
-    <ReportHeader page={page}>
+    <ReportHeader page={page} guide={guide}>
       <DateRangeFilter
         value={{ dateFrom: filters.dateFrom, dateTo: filters.dateTo }}
         onChange={({ dateFrom, dateTo }) => onChange({ ...filters, dateFrom, dateTo })}

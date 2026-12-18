@@ -2,73 +2,25 @@
 
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { StatTile } from "@/components/ui/stat-tile";
-import { Settings2, Target } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { useGoalsSummary } from "../hooks/use-goals-summary";
 import { GrowthPercentModal } from "./growth-percent-modal";
-import { StoreReachChart } from "./store-reach-chart";
-import { formatInteger, formatPercent } from "@/lib/format";
+import { GoalReachChart } from "@/components/charts/goal-reach-chart";
+import { formatInteger } from "@/lib/format";
 import type { GoalSummaryItem } from "../types/goals.types";
-import { TableSkeletonRows } from "@/components/ui/table-skeleton";
+import { totalTrafficGoals } from "../lib/traffic-goals-totals";
+import { TrafficGoalsKpis } from "./traffic-goals-kpis";
+import { TrafficGoalsStoreTable } from "./traffic-goals-store-table";
 
 const MONTH_LABELS = [
   "enero", "febrero", "marzo", "abril", "mayo", "junio",
   "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
 
-// Encabezados EXACTOS pedidos por el usuario (misma terminología que la
-// hoja "Trafico de tiendas " del Excel original) — no renombrar.
 const EMPTY_ITEMS: GoalSummaryItem[] = [];
-
-const COLUMNS = [
-  "Visitas a la fecha",
-  "Meta del mes",
-  "Alcance",
-  "Visitas faltantes a la fecha",
-  "Visitas Diarias Necesarias",
-  "Proyección cierre de mes",
-  "%",
-] as const;
-
-function sumOrNull(values: Array<number | null>): number | null {
-  if (values.some((v) => v == null)) return null;
-  return values.reduce<number>((sum, v) => sum + (v ?? 0), 0);
-}
-
-function divideOrNull(numerator: number | null, denominator: number | null): number | null {
-  if (numerator == null || !denominator) return null;
-  return numerator / denominator;
-}
-
-interface GoalRowCellsProps {
-  item: Pick<
-    GoalSummaryItem,
-    "actualOrders" | "targetOrders" | "reachPercent" | "missingOrders" | "dailyNeededOrders" | "projectedOrders" | "projectedReachPercent"
-  >;
-}
-
-function GoalRowCells({ item }: GoalRowCellsProps) {
-  return (
-    <>
-      <td className="py-3 pr-4 text-sm text-foreground">{formatInteger(item.actualOrders)}</td>
-      <td className="py-3 pr-4 text-sm text-foreground">
-        {item.targetOrders != null ? formatInteger(item.targetOrders) : "—"}
-      </td>
-      <td className="py-3 pr-4 text-sm text-foreground">{formatPercent(item.reachPercent)}</td>
-      <td className="py-3 pr-4 text-sm text-foreground">
-        {item.missingOrders != null ? formatInteger(item.missingOrders) : "—"}
-      </td>
-      <td className="py-3 pr-4 text-sm text-foreground">
-        {item.dailyNeededOrders != null ? formatInteger(item.dailyNeededOrders) : "—"}
-      </td>
-      <td className="py-3 pr-4 text-sm text-foreground">{formatInteger(item.projectedOrders)}</td>
-      <td className="py-3 text-sm text-foreground">{formatPercent(item.projectedReachPercent)}</td>
-    </>
-  );
-}
 
 // Tabla del módulo "Tráfico de tiendas": replica la hoja "Trafico de
 // tiendas " del Excel original (ver plan-history). "Meta del mes" se
@@ -107,25 +59,11 @@ export function TrafficGoalsTable() {
     }
   }
 
-  const totals = useMemo(() => {
-    const totalActual = items.reduce((sum, item) => sum + item.actualOrders, 0);
-    const totalTarget = sumOrNull(items.map((item) => item.targetOrders));
-    const totalMissing = sumOrNull(items.map((item) => item.missingOrders));
-    const totalProjected = items.reduce((sum, item) => sum + item.projectedOrders, 0);
-    return {
-      actualOrders: totalActual,
-      targetOrders: totalTarget,
-      reachPercent: divideOrNull(totalActual, totalTarget),
-      missingOrders: totalMissing,
-      dailyNeededOrders: totalMissing,
-      projectedOrders: totalProjected,
-      projectedReachPercent: divideOrNull(totalProjected, totalTarget),
-    };
-  }, [items]);
+  const totals = useMemo(() => totalTrafficGoals(items), [items]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <ReportHeader page="trafico-tiendas">
+    <div className="flex flex-col gap-6">
+      <ReportHeader page="trafico-tiendas" guide="inline">
         <MonthNavigator
           label={monthLabel}
           onPrevious={goToPreviousMonth}
@@ -169,66 +107,25 @@ export function TrafficGoalsTable() {
         />
       </ReportHeader>
 
-      <div className="rounded-xl border border-border bg-card p-4">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th className="pb-2 pr-4 font-normal">Tienda</th>
-                {COLUMNS.map((col) => (
-                  <th key={col} className="pb-2 pr-4 font-normal last:pr-0">
-                    {col}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {summary.isLoading ? (
-                <TableSkeletonRows rows={4} columns={COLUMNS.length + 1} />
-              ) : summary.isError ? (
-                <tr>
-                  <td colSpan={COLUMNS.length + 1} className="py-4 text-center text-sm text-destructive">
-                    No se pudo cargar el tráfico de tiendas{summary.error?.message ? `: ${summary.error.message}` : "."}
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={COLUMNS.length + 1} className="py-4 text-center text-sm text-muted-foreground">
-                    Sin tiendas activas.
-                  </td>
-                </tr>
-              ) : (
-                <>
-                  {items.map((item) => (
-                    <tr key={item.posConfigId} className="border-b border-border">
-                      <td className="py-3 pr-4 text-sm font-medium text-foreground">{item.storeName}</td>
-                      <GoalRowCells item={item} />
-                    </tr>
-                  ))}
-                  <tr className="font-semibold text-foreground">
-                    <td className="pt-3 pr-4 text-sm">Total Mensual</td>
-                    <GoalRowCells item={totals} />
-                  </tr>
-                </>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <TrafficGoalsKpis totals={totals} isLoading={summary.isLoading} isError={summary.isError} />
 
-      <div className="max-w-xs">
-        <StatTile
-          icon={Target}
-          label="Cumplimiento de meta a la fecha"
-          value={formatPercent(totals.reachPercent)}
-          isLoading={summary.isLoading}
-        />
-      </div>
-
-      <StoreReachChart
-        items={items}
+      <GoalReachChart
+        rows={items.map((item) => ({ key: item.posConfigId, storeName: item.storeName, actual: item.actualOrders, target: item.targetOrders, reachPercent: item.reachPercent }))}
         isLoading={summary.isLoading}
         emptyLabel="Sin tiendas activas."
+        title="Alcance de meta por tienda"
+        description="Visitas a la fecha contra la meta del mes de cada tienda."
+        actualLabel="Visitas a la fecha"
+        targetLabel="Meta del mes"
+        formatValue={formatInteger}
+      />
+
+      <TrafficGoalsStoreTable
+        items={items}
+        totals={totals}
+        isLoading={summary.isLoading}
+        errorMessage={summary.isError ? (summary.error?.message ?? "error desconocido") : null}
+        monthLabel={monthLabel}
       />
 
       <GrowthPercentModal

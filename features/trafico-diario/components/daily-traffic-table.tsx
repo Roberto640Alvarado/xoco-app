@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -28,12 +29,17 @@ export function DailyTrafficTable({ title, data, isLoading, isError, errorMessag
   const total = points.reduce((sum, point) => sum + point.orderCount, 0);
 
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-card p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-medium capitalize text-foreground">{title}</h3>
-        {!isLoading && !isError && (
-          <span className="text-xs text-muted-foreground">Total: {formatInteger(total)}</span>
-        )}
+    <section className="flex flex-col rounded-2xl border border-border bg-card p-4 shadow-xs">
+      <div className="mb-3 flex min-w-0 items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+          <CalendarDays className="size-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold capitalize text-foreground">{title}</h3>
+          <p className="text-xs text-muted-foreground">
+            {isLoading || isError ? "Órdenes por día" : `Total: ${formatInteger(total)} órdenes`}
+          </p>
+        </div>
       </div>
 
       <div className="max-h-80 overflow-y-auto">
@@ -70,6 +76,6 @@ export function DailyTrafficTable({ title, data, isLoading, isError, errorMessag
           </TableBody>
         </Table>
       </div>
-    </div>
+    </section>
   );
 }

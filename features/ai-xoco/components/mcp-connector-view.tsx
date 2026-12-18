@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Info, KeyRound, Lock, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { Info, KeyRound, Lock, Plug, ShieldCheck, Sparkles, UserCheck, Users } from "lucide-react";
+import { CardHeading } from "@/design-system/components/card-heading";
 import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { InfoBadge } from "@/design-system/components/info-badge";
 import { XocoAgent } from "./xoco-agent";
@@ -50,7 +51,7 @@ export function McpConnectorView() {
   const guide = CONNECT_STEPS[assistant];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {/* Portada */}
       <section className="relative overflow-hidden rounded-2xl border border-[#5a3421]/30 bg-gradient-to-br from-[#2a170e] via-[#3b2216] to-[#5a3421] p-5 text-[#fff8f0] shadow-sm sm:p-7">
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#e6c77c]/10 blur-3xl" />
@@ -93,14 +94,14 @@ export function McpConnectorView() {
         </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         {/* Pasos */}
-        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-foreground">Cómo conectarlo</h2>
-              <p className="text-sm text-muted-foreground">{guide.where}</p>
-            </div>
+        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+          <CardHeading
+            icon={Plug}
+            title="Cómo conectarlo"
+            description={guide.where}
+            action={
             <SegmentedControl
               ariaLabel="Asistente"
               value={assistant}
@@ -109,8 +110,10 @@ export function McpConnectorView() {
                 { value: "claude", label: "Claude", icon: <ProviderIcon provider="claude" className="size-3.5" /> },
                 { value: "chatgpt", label: "ChatGPT", icon: <ProviderIcon provider="openai" className="size-3.5" /> },
               ]}
+              className="self-start sm:self-auto"
             />
-          </div>
+            }
+          />
 
           <ol className="flex flex-col gap-3">
             {guide.steps.map((step, index) => (
@@ -121,7 +124,7 @@ export function McpConnectorView() {
                 transition={{ delay: index * 0.06 }}
                 className="flex gap-3 rounded-xl border border-border/70 bg-muted/30 p-3"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#5a3421] text-sm font-bold text-[#fff8f0]">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
                   {index + 1}
                 </span>
                 <div className="min-w-0">
@@ -138,8 +141,8 @@ export function McpConnectorView() {
         </section>
 
         {/* Acceso */}
-        <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-base font-semibold text-foreground">Quién y cómo</h2>
+        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+          <CardHeading icon={UserCheck} title="Quién y cómo" description="Quién puede conectarlo y qué puede hacer." />
           {[
             { icon: Users, title: "Super admin y Finanzas", text: "Cada persona lo conecta en su propia cuenta de Claude o ChatGPT." },
             { icon: KeyRound, title: "Con su usuario del panel", text: "Entra con su correo y contraseña; si lo desactivas aquí, pierde el acceso al instante." },
@@ -147,7 +150,7 @@ export function McpConnectorView() {
             { icon: ShieldCheck, title: "Cifra oficial", text: "Para ventas usa la Venta Mensual del panel, la misma que ve Finanzas." },
           ].map((item) => (
             <div key={item.title} className="flex gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#b27a52]/15 text-[#7b4a30] dark:text-[#d0996c]">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
                 <item.icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -158,7 +161,6 @@ export function McpConnectorView() {
           ))}
         </section>
       </div>
-
     </div>
   );
 }

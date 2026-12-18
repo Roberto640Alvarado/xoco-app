@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, type ComponentType } from "react";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { ClipboardPen, Store } from "lucide-react";
 import { MonthNavigator } from "@/components/filters/month-navigator";
+import { PageGuideBar } from "@/features/page-guide/components/page-guide-bar";
 import { NoticeCard } from "@/design-system/components/notice-card";
 import { ChocolateLoader } from "@/design-system/components/chocolate-loader";
 import { useWeekOverview } from "../hooks/use-week-overview";
@@ -89,7 +90,7 @@ export function WeeklyBoardView({ aiPanel: AiPanel }: WeeklyBoardViewProps) {
   );
   /** Barra mínima mientras carga o si algo falla: título, tienda y semana. */
   const fallbackBar = (
-    <section aria-label="Pizarra semanal" className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2 shadow-xs sm:px-4">
+    <section aria-label="Pizarra semanal" data-tour="report-header" className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2 shadow-xs sm:px-4">
       <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <ClipboardPen className="size-4" aria-hidden="true" />
@@ -97,6 +98,9 @@ export function WeeklyBoardView({ aiPanel: AiPanel }: WeeklyBoardViewProps) {
         Pizarra semanal
       </span>
       {weekNavigator}
+      <div className="ml-auto">
+        <PageGuideBar page="pizarra-semanal" variant="inline" />
+      </div>
     </section>
   );
   const storeSelector = <StoreStatusSelect stores={overview.data} isLoading={overview.isLoading} value={posConfigId} onChange={(id) => void setParams({ tienda: id })} hiddenIds={hiddenIds} />;

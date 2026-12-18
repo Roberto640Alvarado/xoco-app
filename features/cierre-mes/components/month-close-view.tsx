@@ -17,7 +17,9 @@ import { useSalesGoalsSummary } from "@/features/sales-goals/hooks/use-sales-goa
 import { useTicketGoalsSummary } from "@/features/ticket-goals/hooks/use-ticket-goals-summary";
 import { formatCurrency, formatInteger } from "@/lib/format";
 import { averageOrNull, buildSection, sumOrNull } from "../lib/aggregate";
-import { MonthCloseSectionTable } from "./month-close-section";
+import { DollarSign, Footprints, Receipt } from "lucide-react";
+import { MonthCloseSectionCard } from "./month-close-section";
+import { MonthCloseSummaryTable } from "./month-close-summary-table";
 import type { MonthCloseSection } from "../lib/aggregate";
 
 // Vista principal de "Cierre del mes": para el mes seleccionado ("ancla"
@@ -103,8 +105,8 @@ export function MonthCloseView() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <ReportHeader page="cierre-mes">
+    <div className="flex flex-col gap-6">
+      <ReportHeader page="cierre-mes" guide="inline">
         <MonthNavigator
           label={formatMonthLabel(anchor)}
           onPrevious={goToPreviousMonth}
@@ -127,40 +129,52 @@ export function MonthCloseView() {
         />
       </ReportHeader>
 
-      <MonthCloseSectionTable
-        title="Tráfico"
-        previousMonthLabel={previousMonthLabel}
-        closeMonthLabel={closeMonthLabel}
-        growthColumnLabel={growthColumnLabel}
-        section={trafficSection}
-        isLoading={goalsAnchor.isLoading}
-        isError={goalsAnchor.isError}
-        errorMessage={goalsAnchor.error?.message}
-        formatValue={formatInteger}
-      />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <MonthCloseSectionCard
+          title="Tráfico"
+          icon={Footprints}
+          previousMonthLabel={previousMonthLabel}
+          closeMonthLabel={closeMonthLabel}
+          section={trafficSection}
+          isLoading={goalsAnchor.isLoading}
+          isError={goalsAnchor.isError}
+          errorMessage={goalsAnchor.error?.message}
+          formatValue={formatInteger}
+        />
+        <MonthCloseSectionCard
+          title="Venta"
+          icon={DollarSign}
+          previousMonthLabel={previousMonthLabel}
+          closeMonthLabel={closeMonthLabel}
+          section={salesSection}
+          isLoading={salesAnchor.isLoading || salesPrev.isLoading}
+          isError={salesAnchor.isError || salesPrev.isError}
+          errorMessage={salesAnchor.error?.message ?? salesPrev.error?.message}
+          formatValue={formatCurrency}
+        />
+        <MonthCloseSectionCard
+          title="Ticket promedio"
+          icon={Receipt}
+          previousMonthLabel={previousMonthLabel}
+          closeMonthLabel={closeMonthLabel}
+          section={ticketSection}
+          isLoading={ticketAnchor.isLoading || ticketPrev.isLoading}
+          isError={ticketAnchor.isError || ticketPrev.isError}
+          errorMessage={ticketAnchor.error?.message ?? ticketPrev.error?.message}
+          formatValue={formatCurrency}
+        />
+      </div>
 
-      <MonthCloseSectionTable
-        title="Venta"
+      <MonthCloseSummaryTable
+        rows={[
+          { label: "Tráfico", section: trafficSection, formatValue: formatInteger },
+          { label: "Venta", section: salesSection, formatValue: formatCurrency },
+          { label: "Ticket promedio", section: ticketSection, formatValue: formatCurrency },
+        ]}
         previousMonthLabel={previousMonthLabel}
         closeMonthLabel={closeMonthLabel}
         growthColumnLabel={growthColumnLabel}
-        section={salesSection}
-        isLoading={salesAnchor.isLoading || salesPrev.isLoading}
-        isError={salesAnchor.isError || salesPrev.isError}
-        errorMessage={salesAnchor.error?.message ?? salesPrev.error?.message}
-        formatValue={formatCurrency}
-      />
-
-      <MonthCloseSectionTable
-        title="Ticket Promedio"
-        previousMonthLabel={previousMonthLabel}
-        closeMonthLabel={closeMonthLabel}
-        growthColumnLabel={growthColumnLabel}
-        section={ticketSection}
-        isLoading={ticketAnchor.isLoading || ticketPrev.isLoading}
-        isError={ticketAnchor.isError || ticketPrev.isError}
-        errorMessage={ticketAnchor.error?.message ?? ticketPrev.error?.message}
-        formatValue={formatCurrency}
+        isLoading={goalsAnchor.isLoading || salesAnchor.isLoading || salesPrev.isLoading || ticketAnchor.isLoading || ticketPrev.isLoading}
       />
     </div>
   );

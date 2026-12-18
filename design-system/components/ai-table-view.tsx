@@ -17,7 +17,7 @@ interface AiTableViewProps {
  */
 export function AiTableView({ table, actions, className }: AiTableViewProps) {
   return (
-    <figure className={cn("w-full overflow-hidden rounded-2xl border border-border bg-card", className)}>
+    <figure className={cn("w-full overflow-hidden rounded-2xl border border-border bg-card shadow-xs", className)}>
       <figcaption className="flex min-h-10 items-center justify-between gap-2 border-b border-border py-1.5 pl-4 pr-2 text-sm font-semibold text-foreground">
         <span className="min-w-0 truncate">{table.titulo}</span>
         {actions && <div className="flex shrink-0 items-center gap-0.5">{actions}</div>}

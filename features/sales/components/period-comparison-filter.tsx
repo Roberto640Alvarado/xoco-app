@@ -1,5 +1,6 @@
 "use client";
 
+import { PERIOD_A_COLOR, PERIOD_B_COLOR } from "@/lib/chart-colors";
 import { useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { ChevronDown, GitCompareArrows } from "lucide-react";
@@ -28,7 +29,7 @@ type Mode = "presets" | "months" | "custom";
 type PeriodKey = "a" | "b";
 
 const PERIOD_NAME: Record<PeriodKey, string> = { a: "Período A", b: "Período B" };
-const PERIOD_COLOR: Record<PeriodKey, string> = { a: "var(--color-chart-1)", b: "var(--color-chart-2)" };
+const PERIOD_COLOR: Record<PeriodKey, string> = { a: PERIOD_A_COLOR, b: PERIOD_B_COLOR };
 
 interface PeriodComparisonFilterProps {
   value: ProductComparisonPeriods;

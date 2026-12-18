@@ -85,3 +85,22 @@ export function formatMonthLabel(isoDate: string): string {
   const label = new Intl.DateTimeFormat("es-SV", { month: "long", year: "numeric" }).format(date);
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
+
+const WEEKDAY_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+const WEEKDAY_LONG = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+/** "2026-12-17" -> "Jue". */
+export function formatWeekdayShort(isoDate: string): string {
+  return WEEKDAY_SHORT[new Date(`${isoDate}T00:00:00`).getDay()];
+}
+
+/** "2026-12-17" -> "jueves". */
+export function formatWeekdayLong(isoDate: string): string {
+  return WEEKDAY_LONG[new Date(`${isoDate}T00:00:00`).getDay()];
+}
+
+/** "2026-12-17" -> "17 de diciembre" (fecha sin año, para tablas de un rango). */
+export function formatDayMonth(isoDate: string): string {
+  const date = new Date(`${isoDate}T00:00:00`);
+  return new Intl.DateTimeFormat("es-SV", { day: "numeric", month: "long" }).format(date);
+}

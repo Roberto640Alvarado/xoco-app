@@ -1,8 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { StatTile } from "@/components/ui/stat-tile";
-import { DollarSign, Target, CheckCircle2 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { StoreSelect } from "@/components/filters/store-select";
@@ -10,7 +8,6 @@ import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { useStores } from "@/features/sales/hooks/use-stores";
 import { useVendedorStoreFilter } from "@/features/sales/hooks/use-vendedor-store-filter";
 import { useSalesGoalsSummary } from "@/features/sales-goals/hooks/use-sales-goals-summary";
-import { formatCurrency, formatPercent } from "@/lib/format";
 import {
   currentMonthRef,
   isSameMonth,
@@ -24,6 +21,8 @@ import { useDailySalesByStore } from "../hooks/use-daily-sales-by-store";
 import { DailySalesComparisonChart } from "./daily-sales-comparison-chart";
 import { DailySalesTable } from "./daily-sales-table";
 import { StoreDailySalesChart } from "./store-daily-sales-chart";
+import { DailySalesKpis } from "./daily-sales-kpis";
+import { monthSalesStats } from "../lib/month-sales-stats";
 
 // Mismo criterio que DailyTrafficView (features/trafico-diario/): si falta
 // el dato de CUALQUIER tienda, el total no se puede sumar con confianza —
@@ -87,11 +86,14 @@ export function DailySalesView() {
     setAnchor((current) => nextMonthOf(current));
   }
 
+  const currentStats = useMemo(() => monthSalesStats(sales.anchor.data), [sales.anchor.data]);
+  const previousStats = useMemo(() => monthSalesStats(sales.prev1.data), [sales.prev1.data]);
+
   const comparisonTitle = `Comportamiento de venta ${monthName(sales.prev2.monthRef)} vrs ${monthName(sales.prev1.monthRef)}`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <ReportHeader page="venta-diaria">
+    <div className="flex flex-col gap-6">
+      <ReportHeader page="venta-diaria" guide="inline">
         <MonthNavigator
           label={formatMonthLabel(anchor)}
           onPrevious={goToPreviousMonth}
@@ -125,26 +127,26 @@ export function DailySalesView() {
         />
       </ReportHeader>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile
-          icon={DollarSign}
-          label="Venta a la fecha (mes ancla)"
-          value={formatCurrency(monthGoal?.actualRevenue ?? 0)}
-          isLoading={salesGoals.isLoading}
-        />
-        <StatTile
-          icon={Target}
-          label="Meta del mes"
-          value={monthGoal?.targetRevenue != null ? formatCurrency(monthGoal.targetRevenue) : "—"}
-          isLoading={salesGoals.isLoading}
-        />
-        <StatTile
-          icon={CheckCircle2}
-          label="Alcance de meta"
-          value={formatPercent(monthGoal?.reachPercent ?? null)}
-          isLoading={salesGoals.isLoading}
-        />
-      </div>
+      <DailySalesKpis
+        goal={monthGoal}
+        goalLoading={salesGoals.isLoading}
+        current={currentStats}
+        previous={previousStats}
+        previousMonthName={monthName(sales.prev1.monthRef).toLowerCase()}
+        salesLoading={sales.anchor.isLoading || sales.prev1.isLoading}
+        salesError={sales.anchor.isError}
+      />
+
+      <DailySalesComparisonChart
+        title={comparisonTitle}
+        olderLabel={monthName(sales.prev2.monthRef)}
+        recentLabel={monthName(sales.prev1.monthRef)}
+        olderPoints={sales.prev2.data}
+        recentPoints={sales.prev1.data}
+        isLoading={sales.prev2.isLoading || sales.prev1.isLoading}
+      />
+
+      <StoreDailySalesChart series={byStore.data} isLoading={byStore.isLoading} monthLabel={sales.anchor.label} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <DailySalesTable
@@ -169,17 +171,6 @@ export function DailySalesView() {
           errorMessage={sales.prev2.errorMessage}
         />
       </div>
-
-      <DailySalesComparisonChart
-        title={comparisonTitle}
-        olderLabel={monthName(sales.prev2.monthRef)}
-        recentLabel={monthName(sales.prev1.monthRef)}
-        olderPoints={sales.prev2.data}
-        recentPoints={sales.prev1.data}
-        isLoading={sales.prev2.isLoading || sales.prev1.isLoading}
-      />
-
-      <StoreDailySalesChart series={byStore.data} isLoading={byStore.isLoading} monthLabel={sales.anchor.label} />
     </div>
   );
 }

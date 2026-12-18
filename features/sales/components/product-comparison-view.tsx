@@ -2,17 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
-import { AlertTriangle, DollarSign, ListOrdered, Package } from "lucide-react";
+import { AlertTriangle, DollarSign, ListOrdered, Package, Rows3 } from "lucide-react";
 import { ReportHeader } from "@/features/page-guide/components/report-header";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
 import { StoreSelect } from "@/components/filters/store-select";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ProductComparisonChart } from "@/components/charts/product-comparison-chart";
 import { ComparisonStat } from "@/design-system/components/comparison-stat";
 import { NoticeCard } from "@/design-system/components/notice-card";
-import { Panel } from "@/design-system/components/panel";
 import { SegmentedControl, type SegmentedOption } from "@/design-system/components/segmented-control";
 import { formatCurrency, formatInteger } from "@/lib/format";
 import { useProductComparison } from "../hooks/use-product-comparison";
@@ -34,10 +30,10 @@ import {
 } from "../utils/comparison-periods";
 import { PeriodComparisonFilter } from "./period-comparison-filter";
 import { ProductComparisonTable } from "./product-comparison-table";
+import { ProductComparisonChartCard } from "./product-comparison-chart-card";
+import { RANKING_LIMIT_OPTIONS } from "./product-ranking-card";
 
 const DEFAULT_LIMIT = 10;
-const MIN_LIMIT = 1;
-const MAX_LIMIT = 50;
 
 const METRIC_OPTIONS: SegmentedOption<ProductComparisonMetric>[] = [
   { value: "quantity", label: "Unidades" },
@@ -49,11 +45,6 @@ const SORT_LABEL: Record<ProductComparisonSort, string> = {
   growth: "Mayor crecimiento",
   decline: "Mayor caída",
 };
-
-function clampLimit(value: number): number {
-  if (Number.isNaN(value)) return DEFAULT_LIMIT;
-  return Math.min(MAX_LIMIT, Math.max(MIN_LIMIT, Math.round(value)));
-}
 
 function sortItems(items: ProductComparisonItem[], sort: ProductComparisonSort, metric: ProductComparisonMetric) {
   const diff = (item: ProductComparisonItem) => item.periodA[metric] - item.periodB[metric];
@@ -126,7 +117,7 @@ export function ProductComparisonView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ReportHeader page="comparacion-productos">
+      <ReportHeader page="comparacion-productos" guide="inline">
         <PeriodComparisonFilter value={periods} onChange={changePeriods} />
         <StoreSelect
           stores={stores}
@@ -204,14 +195,19 @@ export function ProductComparisonView() {
         </div>
       )}
 
-      <Panel
-        title="Comparación por producto"
-        description={`${labelA} vs. ${labelB}`}
-        action={
+      <ProductComparisonChartCard
+        items={items.slice(0, limit)}
+        metric={metric}
+        labelA={labelA}
+        labelB={labelB}
+        isLoading={isLoading}
+        errorMessage={periodsError ? null : comparison.error?.message}
+        emptyLabel={periodsError ? "Corrige los períodos para ver la comparación" : "Sin ventas en ninguno de los dos períodos"}
+        controls={
           <div className="flex flex-wrap items-center gap-2">
             <SegmentedControl ariaLabel="Medir por" options={METRIC_OPTIONS} value={metric} onChange={setMetric} />
             <Select value={sort} onValueChange={(next) => setSort(next as ProductComparisonSort)}>
-              <SelectTrigger className="h-8 w-[180px]" aria-label="Ordenar por">
+              <SelectTrigger size="sm" className="w-[170px]" aria-label="Ordenar por">
                 <SelectValue>{(raw: string) => SORT_LABEL[raw as ProductComparisonSort]}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -222,43 +218,41 @@ export function ProductComparisonView() {
                 ))}
               </SelectContent>
             </Select>
-            <div className="flex items-center gap-2">
-              <Label htmlFor="comparisonLimit" className="text-xs text-muted-foreground">
-                Mostrar
-              </Label>
-              <Input
-                id="comparisonLimit"
-                type="number"
-                min={MIN_LIMIT}
-                max={MAX_LIMIT}
-                value={limit}
-                onChange={(e) => setLimit(clampLimit(Number(e.target.value)))}
-                className="h-8 w-16"
-              />
-            </div>
+            <Select value={String(limit)} onValueChange={(next) => setLimit(Number(next))}>
+              <SelectTrigger size="sm" className="w-[96px]" aria-label="Cuántos productos mostrar">
+                <SelectValue>{(raw: string) => `Top ${raw}`}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {RANKING_LIMIT_OPTIONS.map((option) => (
+                  <SelectItem key={option} value={String(option)}>
+                    Top {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         }
-      >
-        <ProductComparisonChart
-          items={items.slice(0, limit)}
-          metric={metric}
-          labelA={labelA}
-          labelB={labelB}
-          isLoading={isLoading}
-          errorMessage={periodsError ? null : comparison.error?.message}
-          emptyLabel={periodsError ? "Corrige los períodos para ver la comparación" : "Sin ventas en ninguno de los dos períodos"}
-        />
-      </Panel>
+      />
 
-      <Panel title="Todos los productos" description="Unidades e ingresos de cada período y su cambio." flush>
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+        <div className="flex min-w-0 items-center gap-3 p-4 sm:p-5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+            <Rows3 className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-foreground">Todos los productos</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">Unidades e ingresos de cada período y su cambio.</p>
+          </div>
+        </div>
         <ProductComparisonTable
           items={items}
           labelA={labelA}
           labelB={labelB}
           isLoading={isLoading}
           onFilteredItemsChange={setFilteredItems}
+          className="rounded-none border-0 border-t"
         />
-      </Panel>
+      </section>
     </div>
   );
 }

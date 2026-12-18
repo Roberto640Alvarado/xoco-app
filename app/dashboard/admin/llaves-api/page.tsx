@@ -13,7 +13,7 @@ export default function ApiKeysPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ReportHeader page="admin-llaves-api">
+      <ReportHeader page="admin-llaves-api" guide="inline">
         <Button type="button" onClick={() => setModalOpen(true)}>
           <KeyRound aria-hidden="true" />
           Generar llave

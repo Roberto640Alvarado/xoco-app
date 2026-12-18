@@ -17,13 +17,15 @@ export interface PaymentMethodTypeMeta {
 }
 
 const PAYMENT_METHOD_TYPE_META: Record<string, PaymentMethodTypeMeta> = {
-  cash: { label: "Efectivo", color: "var(--color-chart-1)" },
-  bank: { label: "Tarjeta / transferencia", color: "var(--color-chart-2)" },
-  pay_later: { label: "Cuenta de cliente", color: "var(--color-chart-3)" },
-  pay_now: { label: "Pago en línea", color: "var(--color-chart-4)" },
+  cash: { label: "Efectivo", color: "var(--series-1)" },
+  bank: { label: "Tarjeta / transferencia", color: "var(--series-2)" },
+  pay_later: { label: "Cuenta de cliente", color: "var(--series-3)" },
+  pay_now: { label: "Pago en línea", color: "var(--series-4)" },
 };
 
-const FALLBACK_TYPE_META: PaymentMethodTypeMeta = { label: "Otro", color: "var(--color-chart-5)" };
+// Colores: la paleta categórica validada (--series-1..5 en globals.css),
+// cada tipo con un color fijo en claro y oscuro.
+const FALLBACK_TYPE_META: PaymentMethodTypeMeta = { label: "Otro", color: "var(--series-5)" };
 
 export function paymentMethodTypeMeta(type: string): PaymentMethodTypeMeta {
   return PAYMENT_METHOD_TYPE_META[type] ?? FALLBACK_TYPE_META;
