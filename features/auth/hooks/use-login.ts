@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { loginRequest } from "../api/auth.api";
 import { useAuthStore } from "@/store/auth-store";
 import { getDashboardPath } from "../utils/get-dashboard-path";
@@ -11,7 +11,6 @@ import type { ApiError } from "@/lib/api/client";
 
 export function useLogin() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const setSession = useAuthStore((state) => state.setSession);
 
   return useMutation<AuthUser, ApiError, LoginFormValues>({
@@ -28,8 +27,9 @@ export function useLogin() {
       return user;
     },
     onSuccess: (user) => {
-      const redirect = searchParams.get("redirect");
-      router.push(redirect && redirect.startsWith("/") ? redirect : getDashboardPath(user.role));
+      // Al entrar siempre se aterriza en Inicio (aunque la sesión se haya
+      // vencido en otra pantalla).
+      router.push(getDashboardPath(user.role));
       router.refresh();
     },
   });

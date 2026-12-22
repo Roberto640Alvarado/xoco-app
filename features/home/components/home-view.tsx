@@ -18,6 +18,7 @@ import { TodaySalesAllStores, TodaySalesMyStore } from "./today-sales";
 import { PlantOrders } from "./plant-orders";
 import { TodayVisitsAllStores, TodayVisitsMyStore } from "./today-visits";
 import { HolidayBadge, HolidaySnow, useHolidaySeason } from "./holiday-snow";
+import { VoiceLaunchBanner } from "./voice-launch-banner";
 
 const ROLE_LABEL: Record<UserRole, string> = {
   SUPER_ADMIN: "Super admin",
@@ -187,6 +188,8 @@ export function HomeView() {
   return (
     <div className="flex flex-col gap-5">
       <Greeting user={user} />
+      {/* Voz en vivo es solo del Super admin (igual que el menú y la API). */}
+      {user.role === "SUPER_ADMIN" && <VoiceLaunchBanner />}
       <Pending role={user.role} canUseInventory={canUseInventory} />
       {canSeeSales && (user.role === "SUPER_ADMIN" || user.role === "FINANZAS") && <TodaySalesAllStores />}
       {canSeeSales && user.role === "VENDEDOR" && <TodaySalesMyStore />}

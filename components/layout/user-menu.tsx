@@ -84,9 +84,7 @@ export function UserMenu({ user, homeHref, onLogout }: UserMenuProps) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-semibold leading-tight text-foreground">{name}</span>
               {user && (
-                <span className={cn("mt-1 inline-flex rounded-full px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide", ROLE_TONE[user.role])}>
-                  {ROLE_LABEL[user.role]}
-                </span>
+                <span className="mt-0.5 block truncate text-xs leading-tight text-muted-foreground">{ROLE_LABEL[user.role]}</span>
               )}
             </span>
             <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground/60 transition-colors group-hover/user:text-foreground/70" strokeWidth={1.5} aria-hidden="true" />

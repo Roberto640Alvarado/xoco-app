@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, CalendarDays, ClipboardCheck, History, ClipboardPen, ConciergeBell, UserCog, UserCheck, ShoppingBasket, Coins, Inbox, House, KeyRound, MessageCircle, Plug, Building2, ChefHat, CalendarCheck2, CalendarClock, ClipboardList, DollarSign, GitCompareArrows, LayoutDashboard, ListOrdered, Package, PackageMinus, PackagePlus, Receipt, ReceiptText, Search, Settings, Store, Tags, TrendingUp, Users, Wallet, Warehouse } from "lucide-react";
+import { AudioLines, BookOpenCheck, CalendarDays, ClipboardCheck, History, ClipboardPen, ConciergeBell, UserCog, UserCheck, ShoppingBasket, Coins, Inbox, House, KeyRound, MessageCircle, Plug, Building2, ChefHat, CalendarCheck2, CalendarClock, ClipboardList, DollarSign, GitCompareArrows, LayoutDashboard, ListOrdered, Package, PackageMinus, PackagePlus, Receipt, ReceiptText, Search, Settings, Store, Tags, TrendingUp, Users, Wallet, Warehouse } from "lucide-react";
 import { useMemo } from "react";
 import { DashboardShell, type DashboardNavItem } from "@/components/layout/dashboard-shell";
 import { XocoNavIcon } from "@/features/ai-xoco/components/xoco-nav-icon";
@@ -149,6 +149,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
     // Primero lo que más se usa (el chat); la configuración al final.
     children: [
       { label: "Chat", href: "/dashboard/ia-xoco/chat", icon: MessageCircle, roles: ["SUPER_ADMIN"] },
+      { label: "Voz en vivo", href: "/dashboard/ia-xoco/voz", icon: AudioLines, roles: ["SUPER_ADMIN"] },
       { label: "Conectar MCP", href: "/dashboard/ia-xoco", icon: Plug, roles: ["SUPER_ADMIN"] },
       { label: "Llaves de API", href: "/dashboard/ia-xoco/llaves", icon: KeyRound, roles: ["SUPER_ADMIN"] },
       { label: "Gasto", href: "/dashboard/ia-xoco/gasto", icon: Coins, roles: ["SUPER_ADMIN"] },

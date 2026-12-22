@@ -107,7 +107,7 @@ export function middleware(request: NextRequest) {
     // cualquier otra ruta de /dashboard/* (incluida /dashboard/admin, ya
     // cubierta arriba) lo regresa a su panel.
     if (decoded.role === "VENDEDOR" && !isVendedorAllowedRoute(pathname)) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
+      return NextResponse.redirect(new URL(getDashboardPath(decoded.role), request.url));
     }
 
     // PLANTA solo entra a Solicitudes y al Conteo (ver arriba).

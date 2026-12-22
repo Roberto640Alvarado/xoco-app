@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   Building2,
   CalendarCheck2,
   CalendarClock,
@@ -60,7 +61,8 @@ export type ReportPageKey =
   | "admin-llaves-api"
   | "admin-usuarios"
   | "admin-permisos"
-  | "admin-diseno";
+  | "admin-diseno"
+  | "voz-en-vivo";
 
 /** Texto para Admin y Finanzas (`staff`) y, si cambia, para el Vendedor. */
 interface RoleText {
@@ -608,6 +610,38 @@ export const REPORT_GUIDES: Record<ReportPageKey, ReportGuide> = {
         { target: HEADER, title: "Agregar API key", description: "Abre un formulario con la key nueva, el uid de Odoo y los días que dura. La anterior queda en el historial.", side: "bottom" },
         { target: FIRST, title: "Estado actual", description: "La key enmascarada, el uid de Odoo, la duración y cuándo expira. Si ya venció se marca como vencida.", side: "bottom" },
         { target: SECOND, title: "Historial de API keys", description: "Todas las keys registradas, con fecha, quién las agregó y su estado: activa, vencida o reemplazada.", side: "top" },
+      ],
+    },
+  },
+
+  // ── Xoco IA ──
+
+  "voz-en-vivo": {
+    title: "Voz en vivo",
+    icon: AudioLines,
+    roles: ["admin"],
+    brief: { staff: "Habla con Xoco, el agente de IA, como en una llamada." },
+    intro: {
+      staff:
+        "Habla con Xoco como en una llamada: consulta todo el panel y Odoo, te responde en voz y deja escrito lo importante (tablas, gráficas y notas) para copiarlo. Cada llamada se guarda y solo tú la puedes ver.",
+    },
+    permissions: {
+      can: [
+        "Preguntarle por ventas, metas, inventario, tiendas o cualquier dato de Odoo, y interrumpirlo cuando quieras.",
+        "Copiar lo que te deja en pantalla, una respuesta o toda la conversación; las tablas también en Excel y PDF.",
+        "Volver a abrir tus llamadas, buscar en lo que se dijo y borrarlas.",
+      ],
+      cannot: [
+        "Ver las llamadas de otra persona: cada quien solo ve las suyas.",
+        "Cambiar datos: Xoco solo consulta.",
+        "Llamadas de más de 10 minutos: se corta sola, y también tras un rato en silencio.",
+      ],
+    },
+    steps: {
+      staff: [
+        { target: '[data-tour="voice-stage"]', title: "La llamada", description: "Toca «Hablar con Xoco» y permite el micrófono. Xoco te saluda; la esfera se mueve con la voz y abajo ves los subtítulos.", side: "right" },
+        { target: '[data-tour="voice-feed"]', title: "Conversación", description: "Aquí queda lo que digas y lo que responda Xoco, con las tablas, gráficas y notas que te deje para copiar.", side: "left" },
+        { target: '[data-tour="voice-history"]', title: "Tus llamadas", description: "Cada llamada se guarda sola. Ábrela de nuevo, busca en lo que se dijo o bórrala.", side: "bottom" },
       ],
     },
   },
