@@ -70,7 +70,23 @@ function Receipt({ detail }: { detail: PosTicketDetail }) {
                     A granel
                   </InfoBadge>
                 )}
+                {line.boxItems && line.boxItems.length > 0 && (
+                  <InfoBadge tone="violet" size="sm">
+                    Caja de bombones
+                  </InfoBadge>
+                )}
               </div>
+              {line.boxItems && line.boxItems.length > 0 && (
+                // Lo que llevaba la caja (ya × las cajas), como lo descuenta el inventario.
+                <ul aria-label={`Contenido de ${line.productName}`} className="mt-2 flex flex-col gap-0.5 border-l-2 border-border pl-3">
+                  {line.boxItems.map((item, index) => (
+                    <li key={`${item.productId ?? item.productName}-${index}`} className="flex items-baseline gap-2 text-xs text-muted-foreground">
+                      <span className="w-8 shrink-0 text-right tabular-nums">{formatInteger(item.quantity)} ×</span>
+                      <span className="min-w-0 break-words">{item.productName}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             <p className="shrink-0 text-sm font-medium tabular-nums text-foreground">{formatCurrency(line.total)}</p>
           </li>
