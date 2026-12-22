@@ -1,7 +1,7 @@
 "use client";
 
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
-import { AlertTriangle, CalendarCheck, ConciergeBell, UserCog } from "lucide-react";
+import { AlertTriangle, CalendarCheck } from "lucide-react";
 import { cn } from "cn";
 import { MonthNavigator } from "@/components/filters/month-navigator";
 import { ExportExcelButton } from "@/components/ui/export-excel-button";
@@ -10,7 +10,7 @@ import { NoticeCard } from "@/design-system/components/notice-card";
 import { SectionCard } from "@/design-system/components/section-card";
 import { SegmentedControl } from "@/design-system/components/segmented-control";
 import { useChecklistWeek } from "../hooks/use-checklist-week";
-import { LEVEL_LABEL, shiftDate, weekdayParts } from "../lib/checklist-format";
+import { LEVEL_DESCRIPTION, LEVEL_ICON, LEVEL_LABEL, LEVEL_SLUG, shiftDate, weekdayParts } from "../lib/checklist-format";
 import { buildChecklistWeekSheets } from "../lib/checklist-export";
 import type { ChecklistLevel, ChecklistWeek } from "../types/store-checklists.types";
 import { ChecklistDayDialog } from "./checklist-day-dialog";
@@ -20,18 +20,13 @@ import { ChecklistWeekKpis } from "./checklist-week-kpis";
 
 const VIEWS = ["cumplimiento", "plantilla"] as const;
 
-const DESCRIPTION: Record<ChecklistLevel, string> = {
-  SERVICIO: "Apertura y cierre de cada tienda.",
-  ADMINISTRADOR: "Los chequeos por horario del administrador de cada tienda.",
-};
-
 function weekLabel(week: ChecklistWeek): string {
   const month = (date: string) => new Intl.DateTimeFormat("es-SV", { month: "short" }).format(new Date(`${date}T12:00:00`)).replace(".", "");
   return `${weekdayParts(week.weekStart).day} ${month(week.weekStart)} – ${weekdayParts(week.weekEnd).day} ${month(week.weekEnd)}`;
 }
 
 /**
- * Una lista (Servicio o Administrador) para Super admin y Finanzas: cómo la
+ * Una lista (Servicio, Administrador, Encargado o Cajero) para Super admin y Finanzas: cómo la
  * llenó cada tienda en la semana (con el detalle de cada día) y su plantilla.
  */
 export function ChecklistAdminView({ level }: { level: ChecklistLevel }) {
@@ -47,7 +42,7 @@ export function ChecklistAdminView({ level }: { level: ChecklistLevel }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <SectionCard icon={level === "SERVICIO" ? ConciergeBell : UserCog} title={`Lista de ${LEVEL_LABEL[level]}`} description={DESCRIPTION[level]}>
+      <SectionCard icon={LEVEL_ICON[level]} title={`Lista de ${LEVEL_LABEL[level]}`} description={LEVEL_DESCRIPTION[level]}>
         <SegmentedControl
           ariaLabel="Vista"
           value={vista}
@@ -60,7 +55,7 @@ export function ChecklistAdminView({ level }: { level: ChecklistLevel }) {
         {vista === "cumplimiento" && (
           <ExportExcelButton
             size="default"
-            filename={`lista-${level === "SERVICIO" ? "servicio" : "administrador"}-${data?.weekStart ?? "semana"}`}
+            filename={`lista-${LEVEL_SLUG[level]}-${data?.weekStart ?? "semana"}`}
             disabled={!data || data.stores.length === 0}
             sheets={() => (data ? buildChecklistWeekSheets(data, level) : [])}
           />

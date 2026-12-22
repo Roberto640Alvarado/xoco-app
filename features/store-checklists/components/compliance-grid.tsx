@@ -1,8 +1,8 @@
 "use client";
 
 import { cn } from "cn";
-import { complianceTone, type ComplianceTone, weekdayParts } from "../lib/checklist-format";
-import type { ChecklistCount, ChecklistLevel, ChecklistWeek, ChecklistWeekCell } from "../types/store-checklists.types";
+import { complianceTone, type ComplianceTone, weekdayParts, levelCount } from "../lib/checklist-format";
+import type { ChecklistLevel, ChecklistWeek } from "../types/store-checklists.types";
 
 const TONE_CLASS: Record<ComplianceTone, string> = {
   complete: "bg-emerald-500 text-white",
@@ -27,7 +27,7 @@ export const COMPLIANCE_LEGEND: { tone: ComplianceTone; label: string; swatch: s
   { tone: "empty", label: "Sin llenar", swatch: "bg-muted border border-border" },
 ];
 
-const countFor = (cell: ChecklistWeekCell, level: ChecklistLevel): ChecklistCount => (level === "SERVICIO" ? cell.servicio : cell.administrador);
+const countFor = levelCount;
 
 interface ComplianceGridProps {
   week: ChecklistWeek;

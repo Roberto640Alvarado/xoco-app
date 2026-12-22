@@ -1,4 +1,5 @@
-import type { BlockPhase, ChecklistCount, ChecklistLevel } from "../types/store-checklists.types";
+import { ConciergeBell, ShoppingBasket, UserCheck, UserCog, type LucideIcon } from "lucide-react";
+import type { BlockPhase, ChecklistCount, ChecklistLevel, ChecklistWeekCell } from "../types/store-checklists.types";
 
 /** "14:00" -> "2:00 p. m." */
 export function formatTime(time: string): string {
@@ -47,7 +48,39 @@ export const PHASE_LABEL: Record<BlockPhase, string> = {
   terminado: "Ya pasó",
 };
 
-export const LEVEL_LABEL: Record<ChecklistLevel, string> = { SERVICIO: "Servicio", ADMINISTRADOR: "Administrador" };
+export const LEVEL_LABEL: Record<ChecklistLevel, string> = { SERVICIO: "Servicio", ADMINISTRADOR: "Administrador", ENCARGADO: "Encargado", CAJERO: "Cajero" };
+
+/** Orden de las listas en el menú. */
+export const CHECKLIST_LEVELS: ChecklistLevel[] = ["SERVICIO", "ADMINISTRADOR", "ENCARGADO", "CAJERO"];
+
+/** Parte de la ruta de cada lista: /dashboard/listas-chequeo/<slug>. */
+export const LEVEL_SLUG: Record<ChecklistLevel, string> = { SERVICIO: "servicio", ADMINISTRADOR: "administrador", ENCARGADO: "encargado", CAJERO: "cajero" };
+
+export const LEVEL_ICON: Record<ChecklistLevel, LucideIcon> = { SERVICIO: ConciergeBell, ADMINISTRADOR: UserCog, ENCARGADO: UserCheck, CAJERO: ShoppingBasket };
+
+/** Una frase de qué es cada lista (encabezado de Admin y Finanzas). */
+export const LEVEL_DESCRIPTION: Record<ChecklistLevel, string> = {
+  SERVICIO: "Apertura y cierre de cada tienda.",
+  ADMINISTRADOR: "Los chequeos por horario del administrador de cada tienda.",
+  ENCARGADO: "Las revisiones diarias del encargado de cada tienda.",
+  CAJERO: "La apertura de caja y el cobro en cada tienda.",
+};
+
+const EMPTY_COUNT: ChecklistCount = { done: 0, no: 0, total: 0 };
+
+/** Lo hecho de una lista en una casilla de la semana. */
+export function levelCount(cell: ChecklistWeekCell, level: ChecklistLevel): ChecklistCount {
+  switch (level) {
+    case "SERVICIO":
+      return cell.servicio;
+    case "ADMINISTRADOR":
+      return cell.administrador;
+    case "ENCARGADO":
+      return cell.encargado ?? EMPTY_COUNT;
+    case "CAJERO":
+      return cell.cajero ?? EMPTY_COUNT;
+  }
+}
 
 /** Marcadas (hecho + no) sobre el total, de 0 a 100. */
 export function percentMarked(count: ChecklistCount): number {
@@ -69,6 +102,8 @@ export function complianceTone(count: ChecklistCount, future: boolean): Complian
 export const LEVEL_HREF: Record<ChecklistLevel, string> = {
   SERVICIO: "/dashboard/listas-chequeo/servicio",
   ADMINISTRADOR: "/dashboard/listas-chequeo/administrador",
+  ENCARGADO: "/dashboard/listas-chequeo/encargado",
+  CAJERO: "/dashboard/listas-chequeo/cajero",
 };
 
 /** Id corto para un bloque o actividad nueva (letras, números, - y _; la API lo valida). */

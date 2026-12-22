@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, ClipboardCheck, ClipboardPen, ConciergeBell, UserCog, Coins, Inbox, House, KeyRound, MessageCircle, Plug, Building2, ChefHat, CalendarCheck2, CalendarClock, ClipboardList, DollarSign, GitCompareArrows, LayoutDashboard, ListOrdered, Package, PackageMinus, PackagePlus, Receipt, ReceiptText, Search, Settings, Store, Tags, TrendingUp, Users, Wallet, Warehouse } from "lucide-react";
+import { BookOpenCheck, ClipboardCheck, ClipboardPen, ConciergeBell, UserCog, UserCheck, ShoppingBasket, Coins, Inbox, House, KeyRound, MessageCircle, Plug, Building2, ChefHat, CalendarCheck2, CalendarClock, ClipboardList, DollarSign, GitCompareArrows, LayoutDashboard, ListOrdered, Package, PackageMinus, PackagePlus, Receipt, ReceiptText, Search, Settings, Store, Tags, TrendingUp, Users, Wallet, Warehouse } from "lucide-react";
 import { useMemo } from "react";
 import { DashboardShell, type DashboardNavItem } from "@/components/layout/dashboard-shell";
 import { XocoNavIcon } from "@/features/ai-xoco/components/xoco-nav-icon";
@@ -93,6 +93,8 @@ const NAV_ITEMS: DashboardNavItem[] = [
     children: [
       { label: "Servicio", href: "/dashboard/listas-chequeo/servicio", icon: ConciergeBell, roles: ["SUPER_ADMIN", "FINANZAS", "VENDEDOR"], moduleKey: "dashboard.listas-chequeo" },
       { label: "Administrador", href: "/dashboard/listas-chequeo/administrador", icon: UserCog, roles: ["SUPER_ADMIN", "FINANZAS", "VENDEDOR"], moduleKey: "dashboard.listas-chequeo" },
+      { label: "Encargado", href: "/dashboard/listas-chequeo/encargado", icon: UserCheck, roles: ["SUPER_ADMIN", "FINANZAS", "VENDEDOR"], moduleKey: "dashboard.listas-chequeo" },
+      { label: "Cajero", href: "/dashboard/listas-chequeo/cajero", icon: ShoppingBasket, roles: ["SUPER_ADMIN", "FINANZAS", "VENDEDOR"], moduleKey: "dashboard.listas-chequeo" },
     ],
   },
 

@@ -1,6 +1,6 @@
 // Mismo shape que xoco-api/src/store-checklists/doc/store-checklist.doc.ts.
 
-export type ChecklistLevel = "SERVICIO" | "ADMINISTRADOR";
+export type ChecklistLevel = "SERVICIO" | "ADMINISTRADOR" | "ENCARGADO" | "CAJERO";
 export type ChecklistStatus = "HECHO" | "NO";
 export type BlockPhase = "sin-horario" | "proximo" | "en-curso" | "terminado";
 
@@ -60,6 +60,9 @@ export interface ChecklistWeekCell {
   future: boolean;
   servicio: ChecklistCount;
   administrador: ChecklistCount;
+  /** Opcionales mientras la API no los mande (ver levelCount). */
+  encargado?: ChecklistCount;
+  cajero?: ChecklistCount;
 }
 
 export interface ChecklistWeek {

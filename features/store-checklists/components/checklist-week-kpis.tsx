@@ -3,6 +3,7 @@
 import { CircleCheckBig, CircleSlash, ClipboardCheck, ClipboardX } from "lucide-react";
 import { KpiCard } from "@/design-system/components/kpi-card";
 import { formatInteger, formatPercent } from "@/lib/format";
+import { levelCount } from "../lib/checklist-format";
 import type { ChecklistLevel, ChecklistWeek } from "../types/store-checklists.types";
 
 interface ChecklistWeekKpisProps {
@@ -15,7 +16,7 @@ interface ChecklistWeekKpisProps {
 /** Cifras de la semana de una lista, de todas las tiendas (sin contar los días que no han llegado). */
 export function ChecklistWeekKpis({ week, level, isLoading, isError }: ChecklistWeekKpisProps) {
   const days = (week?.stores ?? []).flatMap((store) => store.days.filter((day) => !day.future));
-  const countOf = (day: (typeof days)[number]) => (level === "SERVICIO" ? day.servicio : day.administrador);
+  const countOf = (day: (typeof days)[number]) => levelCount(day, level);
   const cells = days.map(countOf);
   // Hoy todavía se está llenando: no cuenta como "sin llenar".
   const pastCells = days.filter((day) => day.date !== week?.today).map(countOf);

@@ -1,6 +1,6 @@
 import type { ExportSheet } from "@/lib/export-xlsx";
 import { getChecklistDay } from "../api/store-checklists.api";
-import { complianceTone, formatDay, formatRange, LEVEL_LABEL, percentMarked, type ComplianceTone } from "./checklist-format";
+import { complianceTone, formatDay, formatRange, LEVEL_LABEL, percentMarked, type ComplianceTone, levelCount } from "./checklist-format";
 import type { ChecklistCount, ChecklistDay, ChecklistLevel, ChecklistWeek, ChecklistWeekCell } from "../types/store-checklists.types";
 
 const TONE_LABEL: Record<ComplianceTone, string> = {
@@ -13,7 +13,7 @@ const TONE_LABEL: Record<ComplianceTone, string> = {
 
 const TIME = new Intl.DateTimeFormat("es-SV", { timeZone: "America/El_Salvador", hour: "numeric", minute: "2-digit" });
 
-const countFor = (cell: ChecklistWeekCell, level: ChecklistLevel): ChecklistCount => (level === "SERVICIO" ? cell.servicio : cell.administrador);
+const countFor = levelCount;
 
 function countColumns(count: ChecklistCount) {
   return {
@@ -39,7 +39,7 @@ async function fetchDays(week: ChecklistWeek): Promise<ChecklistDay[]> {
 }
 
 /**
- * Excel de una semana de una lista (Servicio o Administrador): resumen por
+ * Excel de una semana de una lista (Servicio, Administrador, Encargado o Cajero): resumen por
  * tienda, cada día de cada tienda (como la cuadrícula) y el detalle de cada
  * actividad con quién la marcó, a qué hora y su nota.
  */

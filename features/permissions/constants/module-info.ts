@@ -195,8 +195,8 @@ export const MODULE_INFO: Record<ModuleKey, ModuleInfo> = {
   "dashboard.listas-chequeo": {
     href: "/dashboard/listas-chequeo/servicio",
     group: "Listas de chequeo",
-    includes: ["Servicio", "Administrador"],
-    summary: "Las listas de chequeo diarias de cada tienda, de Servicio y de Administrador.",
+    includes: ["Servicio", "Administrador", "Encargado", "Cajero"],
+    summary: "Las listas de chequeo diarias de cada tienda: Servicio, Administrador, Encargado y Cajero.",
     contents: [
       "La tienda marca cada actividad del día como Hecho o No (con una nota).",
       "Aviso en la campana cuando se acerca un bloque con horario.",

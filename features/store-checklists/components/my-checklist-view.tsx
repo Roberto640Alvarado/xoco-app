@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, ConciergeBell, UserCog } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { ChocolateLoader } from "@/design-system/components/chocolate-loader";
 import { NoticeCard } from "@/design-system/components/notice-card";
 import { SectionCard } from "@/design-system/components/section-card";
 import { useChecklistDay } from "../hooks/use-checklist-day";
 import { useSetChecklistMark } from "../hooks/use-set-checklist-mark";
-import { formatDay, LEVEL_LABEL } from "../lib/checklist-format";
+import { formatDay, LEVEL_ICON, LEVEL_LABEL } from "../lib/checklist-format";
 import type { ChecklistLevel, ChecklistStatus } from "../types/store-checklists.types";
 import { ChecklistDayContent } from "./checklist-day-content";
 import { LevelProgress } from "./level-progress";
@@ -49,7 +49,7 @@ export function MyChecklistView({ level }: { level: ChecklistLevel }) {
   return (
     <div className="flex flex-col gap-4">
       <SectionCard
-        icon={level === "SERVICIO" ? ConciergeBell : UserCog}
+        icon={LEVEL_ICON[level]}
         title={`Lista de ${LEVEL_LABEL[level]}`}
         description={day.data ? `${day.data.storeName} · ${formatDay(day.data.date)}` : "Lo que toca revisar hoy en la tienda."}
       >
