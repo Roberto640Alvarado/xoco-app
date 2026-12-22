@@ -24,6 +24,12 @@ export interface WeeklyReportSummary {
   updatedByEmail: string | null;
 }
 
+/** Una semana en "Semanas anteriores": su resumen y cuántas tareas marcó la tienda. */
+export interface WeeklyReportHistoryItem extends WeeklyReportSummary {
+  /** Tareas publicadas y cuántas cumplió la tienda; null si se publicó sin tareas o no se publicó. */
+  tasks: { total: number; done: number } | null;
+}
+
 /** Secciones de números que puede llevar el informe (se marcan en la Pizarra). */
 export type WeeklyReportSection = "resumen" | "destacados" | "metas" | "venta-diaria" | "clientes-ticket" | "pagos" | "productos";
 

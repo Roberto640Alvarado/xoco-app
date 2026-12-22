@@ -417,7 +417,8 @@ export function DashboardShell({ navItems, dashboardHref, children }: DashboardS
   // Pantalla pedida por URL que el rol no puede ver (por rol o porque el Admin
   // la quitó en Permisos): se muestra un aviso en vez de la pantalla.
   const requestedItem = findActiveNavItem(flattenLeaves(navItems), pathname);
-  const isBlocked = !!requestedItem && !canSeeItem(requestedItem, user);
+  // Sin usuario (cerrando sesión) no se muestra el aviso: no es falta de permiso.
+  const isBlocked = !!user && !!requestedItem && !canSeeItem(requestedItem, user);
   const fallbackHref = visibleLeaves[0]?.href ?? dashboardHref;
 
   // Evita que las páginas hijas disparen requests (React Query) antes de

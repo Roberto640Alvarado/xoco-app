@@ -73,14 +73,15 @@ function KindArt({ kind, read }: { kind: NotificationKind; read: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "relative flex h-[72px] w-28 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl text-white shadow-xs ring-1 ring-black/5 transition-[filter,transform] duration-300 group-hover:scale-[1.03] sm:h-20 sm:w-32",
+        "relative flex h-[72px] w-[104px] shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl text-white shadow-xs ring-1 ring-black/5 transition-[filter,transform] duration-300 group-hover:scale-[1.03]",
         read && "saturate-[0.55]",
       )}
-      style={{ backgroundImage: meta.art }}
+      // Velo oscuro encima del degradado: el nombre en blanco se lee también sobre la parte clara.
+      style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.2), rgba(0,0,0,0.2)), ${meta.art}` }}
     >
       <span className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,0.18)_50%,transparent_70%)]" />
-      <meta.icon className="relative size-4 opacity-90" />
-      <span className="relative px-2 text-center text-[11px] font-medium leading-tight tracking-tight opacity-95">{meta.label}</span>
+      <meta.icon className="relative size-4" />
+      <span className="relative px-2 text-center text-[11px] font-semibold leading-tight tracking-tight">{meta.label}</span>
     </span>
   );
 }
@@ -92,15 +93,19 @@ function NotificationRow({ item, now, index, onOpen }: { item: AppNotification; 
       <button
         type="button"
         onClick={onOpen}
-        className="group flex w-full items-start gap-5 rounded-2xl px-3 py-4 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/60 focus-visible:outline-none sm:px-4"
+        className="group flex w-full items-start gap-4 rounded-2xl px-3 py-4 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/60 focus-visible:outline-none sm:px-4"
       >
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
           <span className="flex items-start gap-2">
             {!item.read && <span className="mt-[7px] size-2 shrink-0 rounded-full bg-sky-500" aria-label="Sin leer" />}
             <span className={cn("text-[15px] font-semibold leading-snug tracking-tight", item.read ? "text-foreground/70" : "text-foreground")}>{item.title}</span>
           </span>
-          <span className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{shortenEmails(item.description)}</span>
-          <span className="text-xs text-muted-foreground/70 tabular-nums">{relative(item.at, now)}</span>
+          {item.note && (
+            <span className="rounded-lg bg-muted px-3 py-2 text-[13px] leading-snug text-foreground/80 line-clamp-3">“{item.note}”</span>
+          )}
+          <span className="text-xs leading-relaxed text-muted-foreground tabular-nums line-clamp-3">
+            {shortenEmails(item.description)} · {relative(item.at, now)}
+          </span>
         </span>
         <KindArt kind={item.kind} read={item.read} />
       </button>
@@ -180,14 +185,14 @@ export function NotificationsBell() {
           <header className="flex flex-col gap-4 px-5 pb-3 pt-6 sm:px-7">
             <div className="flex items-start justify-between gap-3 pr-8">
               <div>
-                <SheetTitle className="text-xl font-semibold leading-tight tracking-tight">Notificaciones</SheetTitle>
+                <SheetTitle className="text-2xl font-bold leading-tight tracking-tight">Notificaciones</SheetTitle>
                 <SheetDescription className="text-sm text-muted-foreground">{unread > 0 ? `${unread} sin leer` : "Estás al día"}</SheetDescription>
               </div>
               <button
                 type="button"
                 onClick={() => void refetch()}
                 aria-label="Actualizar notificaciones"
-                className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="flex size-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} aria-hidden="true" />
               </button>
@@ -222,7 +227,7 @@ export function NotificationsBell() {
                       <div className="h-3 w-4/5 animate-pulse rounded bg-muted" />
                       <div className="h-2.5 w-16 animate-pulse rounded bg-muted" />
                     </div>
-                    <div className="h-20 w-32 animate-pulse rounded-xl bg-muted" />
+                    <div className="h-[72px] w-[104px] animate-pulse rounded-xl bg-muted" />
                   </div>
                 ))}
               </div>

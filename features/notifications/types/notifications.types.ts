@@ -9,6 +9,8 @@ export interface AppNotification {
   tone: NotificationTone;
   title: string;
   description: string;
+  /** Comentario de quien lo reportó: se muestra aparte, en su recuadro. */
+  note?: string | null;
   at: string;
   href: string;
   /** Ya la abrió este usuario. */

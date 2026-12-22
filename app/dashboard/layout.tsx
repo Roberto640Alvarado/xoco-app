@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, ClipboardCheck, ClipboardPen, ConciergeBell, UserCog, UserCheck, ShoppingBasket, Coins, Inbox, House, KeyRound, MessageCircle, Plug, Building2, ChefHat, CalendarCheck2, CalendarClock, ClipboardList, DollarSign, GitCompareArrows, LayoutDashboard, ListOrdered, Package, PackageMinus, PackagePlus, Receipt, ReceiptText, Search, Settings, Store, Tags, TrendingUp, Users, Wallet, Warehouse } from "lucide-react";
+import { BookOpenCheck, CalendarDays, ClipboardCheck, History, ClipboardPen, ConciergeBell, UserCog, UserCheck, ShoppingBasket, Coins, Inbox, House, KeyRound, MessageCircle, Plug, Building2, ChefHat, CalendarCheck2, CalendarClock, ClipboardList, DollarSign, GitCompareArrows, LayoutDashboard, ListOrdered, Package, PackageMinus, PackagePlus, Receipt, ReceiptText, Search, Settings, Store, Tags, TrendingUp, Users, Wallet, Warehouse } from "lucide-react";
 import { useMemo } from "react";
 import { DashboardShell, type DashboardNavItem } from "@/components/layout/dashboard-shell";
 import { XocoNavIcon } from "@/features/ai-xoco/components/xoco-nav-icon";
@@ -81,7 +81,17 @@ const NAV_ITEMS: DashboardNavItem[] = [
   // Informe semanal por tienda: Admin y Finanzas lo arman en la Pizarra
   // (editor + números de la semana + Xoco IA para el Super admin) y la
   // tienda lo recibe, ya publicado, en "Informe semanal".
-  { label: "Pizarra semanal", href: "/dashboard/pizarra-semanal", icon: ClipboardPen, group: "", roles: ["SUPER_ADMIN", "FINANZAS"], moduleKey: "dashboard.pizarra-semanal" },
+  // Pizarra semanal: la semana en curso y, aparte, el historial por tienda
+  // para revisar semanas anteriores (qué se publicó y qué marcó la tienda).
+  {
+    label: "Pizarra semanal",
+    icon: ClipboardPen,
+    group: "",
+    children: [
+      { label: "Esta semana", href: "/dashboard/pizarra-semanal", icon: CalendarDays, roles: ["SUPER_ADMIN", "FINANZAS"], moduleKey: "dashboard.pizarra-semanal" },
+      { label: "Semanas anteriores", href: "/dashboard/pizarra-semanal/semanas", icon: History, roles: ["SUPER_ADMIN", "FINANZAS"], moduleKey: "dashboard.pizarra-semanal" },
+    ],
+  },
   { label: "Informe semanal", href: WEEKLY_REPORT_HREF, icon: Inbox, group: "", roles: ["VENDEDOR"], moduleKey: "dashboard.informe-semanal" },
 
   // Listas de chequeo diarias, una opción por nivel de la tienda: la tienda

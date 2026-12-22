@@ -9,6 +9,7 @@ import type {
   WeeklyReportSort,
   WeeklyReportAccess,
   WeeklyReportSummary,
+  WeeklyReportHistoryItem,
 } from "../types/weekly-reports.types";
 
 const BOARD = "/weekly-reports/board";
@@ -38,6 +39,11 @@ export function saveWeeklyBoard(payload: SaveWeeklyReportPayload) {
 
 export function fetchWeekOverview(weekEnd: string) {
   return apiGet<WeeklyReportSummary[]>(`${BOARD}/week`, { params: { weekEnd } });
+}
+
+/** Semanas guardadas de una tienda, con su avance de tareas (Semanas anteriores). */
+export function fetchStoreWeeklyHistory(params: { posConfigId: number; page: number; limit: number; sort: WeeklyReportSort }) {
+  return apiGet<Paginated<WeeklyReportHistoryItem>>(`${BOARD}/history`, { params });
 }
 
 export function fetchWeeklyKpis(posConfigId: number, weekEnd: string) {
