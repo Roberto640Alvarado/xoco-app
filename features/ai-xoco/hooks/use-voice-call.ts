@@ -61,6 +61,8 @@ function micErrorMessage(error: unknown): string {
 }
 
 function apiErrorMessage(error: unknown): string {
+  // Los errores del navegador (WebRTC, red) vienen en inglés y no le dicen nada al usuario.
+  if (error instanceof DOMException || error instanceof TypeError) return "No se pudo conectar con Xoco. Intenta de nuevo.";
   if (error && typeof error === "object" && "message" in error && typeof (error as { message: unknown }).message === "string") {
     return (error as { message: string }).message;
   }
@@ -377,30 +379,41 @@ export function useLiveVoiceCall({ onLevel, onSaved }: UseVoiceCallOptions = {})
       changeStatus("error");
       return;
     }
+    // Si colgaron mientras pedía el micrófono, no sigue.
+    const stillConnecting = () => statusRef.current === "connecting";
+    if (!stillConnecting()) {
+      mic.getTracks().forEach((track) => track.stop());
+      return;
+    }
     micRef.current = mic;
 
+    let pc: RTCPeerConnection | null = null;
+    // La llamada sigue viva solo si nadie colgó ni empezó otra mientras se esperaba.
+    const cancelled = () => pc === null || pcRef.current !== pc || pc.signalingState === "closed";
     try {
       const session = await sessionPromise;
+      if (!stillConnecting() || micRef.current !== mic) return;
       callIdRef.current = session.callId;
       setLimits({ maxMinutes: session.maxMinutes, idleSeconds: session.idleSeconds });
 
-      const pc = new RTCPeerConnection();
-      pcRef.current = pc;
+      const peer = new RTCPeerConnection();
+      pc = peer;
+      pcRef.current = peer;
       const audio = new Audio();
       audio.autoplay = true;
       audioRef.current = audio;
-      pc.ontrack = (trackEvent) => {
+      peer.ontrack = (trackEvent) => {
         const [remote] = trackEvent.streams;
         audio.srcObject = remote;
         void audio.play().catch(() => {});
         startMeter(mic, remote);
       };
-      pc.onconnectionstatechange = () => {
-        if (pc.connectionState === "failed") end("error", "Se perdió la conexión con Xoco.");
+      peer.onconnectionstatechange = () => {
+        if (peer.connectionState === "failed") end("error", "Se perdió la conexión con Xoco.");
       };
-      mic.getAudioTracks().forEach((track) => pc.addTrack(track, mic));
+      mic.getAudioTracks().forEach((track) => peer.addTrack(track, mic));
 
-      const channel = pc.createDataChannel("oai-events");
+      const channel = peer.createDataChannel("oai-events");
       dcRef.current = channel;
       channel.onmessage = (message) => {
         try {
@@ -427,11 +440,14 @@ export function useLiveVoiceCall({ onLevel, onSaved }: UseVoiceCallOptions = {})
         }, 1000);
       };
 
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
       const answer = await exchangeVoiceSdp(session.clientSecret, offer.sdp ?? "");
-      await pc.setRemoteDescription({ type: "answer", sdp: answer });
+      if (cancelled()) return;
+      await peer.setRemoteDescription({ type: "answer", sdp: answer });
     } catch (startError) {
+      // Si ya se colgó, el error es solo por haber cerrado la conexión: no se muestra.
+      if (cancelled() && !stillConnecting()) return;
       end("error", apiErrorMessage(startError));
     }
     // handleEvent y startMeter leen refs; no hace falta recrear start.

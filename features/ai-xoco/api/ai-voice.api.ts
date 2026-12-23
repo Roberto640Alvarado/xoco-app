@@ -56,11 +56,17 @@ export async function deleteVoiceCall(id: string): Promise<void> {
 
 /** Intercambia la oferta WebRTC con OpenAI usando la llave temporal (la llave real nunca llega al navegador). */
 export async function exchangeVoiceSdp(clientSecret: string, offerSdp: string): Promise<string> {
-  const response = await fetch(OPENAI_CALLS_URL, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${clientSecret}`, "Content-Type": "application/sdp" },
-    body: offerSdp,
-  });
+  let response: Response;
+  try {
+    response = await fetch(OPENAI_CALLS_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${clientSecret}`, "Content-Type": "application/sdp" },
+      body: offerSdp,
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    throw new Error("Xoco tardó demasiado en contestar. Intenta de nuevo.");
+  }
   if (!response.ok) throw new Error("OpenAI no aceptó la llamada. Intenta de nuevo.");
   return response.text();
 }
