@@ -74,6 +74,8 @@ export type AiChatEvent =
   | { type: "start"; provider: AiProviderKey; label: string; model: string }
   | { type: "tool"; name: string; title: string }
   | { type: "text"; text: string }
+  /** Trozo de texto mientras la IA escribe (streaming); el "text" del final lo reemplaza. */
+  | { type: "delta"; text: string }
   | { type: "chart"; chart: AiChart }
   | { type: "table"; table: AiTable }
   | { type: "file"; file: AiFile }
@@ -83,8 +85,11 @@ export type AiChatEvent =
 /** Pedazos de una respuesta de Xoco IA, en el orden en que llegaron. */
 export type AssistantBlock =
   | { kind: "tool"; title: string }
-  /** `fresh`: llegó en esta sesión y se escribe con animación (no al abrir un chat viejo). */
-  | { kind: "text"; text: string; fresh?: boolean }
+  /**
+   * `fresh`: llegó en esta sesión y se escribe con animación (no al abrir un chat viejo).
+   * `live`: se está escribiendo en streaming (va creciendo con cada trozo).
+   */
+  | { kind: "text"; text: string; fresh?: boolean; live?: boolean }
   | { kind: "chart"; chart: AiChart }
   | { kind: "table"; table: AiTable }
   | { kind: "file"; file: AiFile }

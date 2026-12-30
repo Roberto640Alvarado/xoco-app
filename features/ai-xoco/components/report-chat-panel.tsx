@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowUp, ExternalLink, Lightbulb, Package, Square, Target, TrendingUp } from "lucide-react";
+import { AlertTriangle, ArrowUp, ExternalLink, Lightbulb, Package, Target, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { XocoAgent } from "./xoco-agent";
 import { AssistantMessage, UserBubble } from "./chat-message";
 import { ProviderIcon } from "./provider-icon";
+import { DictationButton } from "./dictation-button";
 import { useAiChatConfig, useXocoChat } from "../hooks/use-xoco-chat";
 import type { AiProviderKey, AiReportContext, ReportableBlock } from "../types/ai-chat.types";
 
@@ -55,6 +56,14 @@ export function ReportChatPanel({ reportContext, storeName, onAddToReport, class
   const [chosen, setChosen] = useState<AiProviderKey | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [dictationError, setDictationError] = useState<string | null>(null);
+
+  /** Lo dictado se agrega al final de lo que ya estaba escrito, para revisarlo antes de enviar. */
+  function appendDictation(text: string) {
+    setDraft((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text));
+    setDictationError(null);
+    inputRef.current?.focus();
+  }
 
   const providers = config?.providers ?? [];
   const available = providers.filter((provider) => provider.available);
@@ -190,14 +199,18 @@ export function ReportChatPanel({ reportContext, storeName, onAddToReport, class
             placeholder={provider ? `Pregunta sobre ${storeName}…` : configLoading ? "Cargando…" : "Falta una llave de IA"}
             className="block max-h-32 min-h-[2.25rem] w-full resize-none bg-transparent px-2 py-1.5 text-sm text-foreground [field-sizing:content] placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed"
           />
+          <div className="mb-0.5">
+            <DictationButton size="sm" onText={appendDictation} onError={setDictationError} disabled={!provider || isStreaming} />
+          </div>
           {isStreaming ? (
             <button
               type="button"
               onClick={stop}
               aria-label="Detener respuesta"
-              className="mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background"
+              title="Detener"
+              className="mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/5"
             >
-              <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+              <span className="size-4 rounded-[4px] bg-foreground" aria-hidden="true" />
             </button>
           ) : (
             <button
@@ -211,6 +224,12 @@ export function ReportChatPanel({ reportContext, storeName, onAddToReport, class
           )}
         </div>
       </form>
+      {dictationError && (
+        <p role="alert" className="mx-3 mb-2 flex items-start gap-1.5 text-xs text-destructive">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {dictationError}
+        </p>
+      )}
     </section>
   );
 }

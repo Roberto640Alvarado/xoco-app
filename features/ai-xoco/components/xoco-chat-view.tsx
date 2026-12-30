@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseAsString, useQueryState } from "nuqs";
-import { AlertTriangle, ArrowUp, Loader2, PanelLeft, Paperclip, Square, SquarePen, Upload } from "lucide-react";
+import { AlertTriangle, ArrowUp, Loader2, PanelLeft, Paperclip, SquarePen, Upload } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
@@ -10,6 +10,7 @@ import { XocoAgent } from "./xoco-agent";
 import { AssistantMessage, UserBubble } from "./chat-message";
 import { ChatHistory } from "./chat-history";
 import { ProviderIcon } from "./provider-icon";
+import { DictationButton } from "./dictation-button";
 import { ComposerAttachments } from "./composer-attachments";
 import { ATTACHMENT_ACCEPT, AttachmentError, MAX_ATTACHMENTS, MAX_TOTAL_BYTES, prepareAttachment, releasePreview } from "../lib/attachments";
 import { CHAT_SUGGESTIONS } from "../lib/connector-content";
@@ -101,6 +102,15 @@ export function XocoChatView() {
     attachments.forEach(releasePreview);
     setAttachments([]);
     setAttachError(null);
+  }
+
+  const [dictationError, setDictationError] = useState<string | null>(null);
+
+  /** Lo dictado se agrega al final de lo que ya estaba escrito, para revisarlo antes de enviar. */
+  function appendDictation(text: string) {
+    setDraft((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text));
+    setDictationError(null);
+    inputRef.current?.focus();
   }
 
   const canSend = Boolean(provider) && preparing === 0 && (draft.trim().length > 0 || attachments.length > 0);
@@ -353,28 +363,37 @@ export function XocoChatView() {
                 {provider && <ProviderIcon provider={provider.key} className="size-3" />}
                 <span className="truncate">{provider ? `${provider.label} · ${provider.model}` : ""}</span>
               </span>
-              {isStreaming ? (
-                <button
-                  type="button"
-                  onClick={stop}
-                  aria-label="Detener respuesta"
-                  title="Detener"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background"
-                >
-                  <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={!canSend}
-                  aria-label="Enviar"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity disabled:opacity-30"
-                >
-                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
+              <div className="flex shrink-0 items-center gap-1">
+                <DictationButton onText={appendDictation} onError={setDictationError} disabled={!provider || isStreaming} />
+                {isStreaming ? (
+                  <button
+                    type="button"
+                    onClick={stop}
+                    aria-label="Detener respuesta"
+                    title="Detener"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                  >
+                    <span className="size-[18px] rounded-[5px] bg-foreground" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!canSend}
+                    aria-label="Enviar"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity disabled:opacity-30"
+                  >
+                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </div>
           </form>
+          {dictationError && (
+            <p role="alert" className="mt-2 flex items-start gap-1.5 px-2 text-xs text-destructive">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {dictationError}
+            </p>
+          )}
           {attachError && (
             <p role="alert" className="mt-2 flex items-start gap-1.5 px-2 text-xs text-destructive">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />

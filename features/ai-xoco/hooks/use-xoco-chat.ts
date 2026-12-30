@@ -48,8 +48,18 @@ function applyEvent(blocks: AssistantBlock[], event: AiChatEvent): AssistantBloc
   switch (event.type) {
     case "tool":
       return [...blocks, { kind: "tool", title: event.title }];
-    case "text":
+    case "delta": {
+      // Streaming: el texto va creciendo en el mismo bloque mientras la IA escribe.
+      const last = blocks[blocks.length - 1];
+      if (last?.kind === "text" && last.live) return [...blocks.slice(0, -1), { ...last, text: last.text + event.text }];
+      return [...blocks, { kind: "text", text: event.text, live: true }];
+    }
+    case "text": {
+      // El texto completo del paso: reemplaza al que se fue escribiendo (ya se vio, no se anima otra vez).
+      const last = blocks[blocks.length - 1];
+      if (last?.kind === "text" && last.live) return [...blocks.slice(0, -1), { kind: "text", text: event.text }];
       return [...blocks, { kind: "text", text: event.text, fresh: true }];
+    }
     case "chart":
       return [...blocks, { kind: "chart", chart: event.chart }];
     case "table":

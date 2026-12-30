@@ -10,6 +10,11 @@ export function createVoiceSession(options: { voice: VoiceOption; quality: Voice
   return apiPost<VoiceSession>(`${VOICE}/session`, options);
 }
 
+/** Pasa a texto lo que se dictó con el micrófono en el chat (audio en base64). */
+export function transcribeDictation(audio: string, mimeType: string) {
+  return apiPost<{ text: string }>(`${VOICE}/dictation`, { audio, mimeType });
+}
+
 /** Ejecuta en la API la herramienta que pidió el modelo (datos o una tarjeta de pantalla). */
 export function callVoiceTool(name: string, args: Record<string, unknown>) {
   return apiPost<VoiceToolResult>(`${VOICE}/tools`, { name, arguments: args });
