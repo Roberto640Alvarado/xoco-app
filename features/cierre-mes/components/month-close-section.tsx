@@ -1,16 +1,17 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "cn";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPercent } from "@/lib/format";
 import type { MonthCloseSection } from "../lib/aggregate";
+import { GrowthChip } from "./growth-chip";
 
 interface MonthCloseSectionCardProps {
   title: string;
   icon: LucideIcon;
   previousMonthLabel: string; // ej. "Noviembre"
+  lastYearLabel: string; // ej. "Diciembre 2025"
   closeMonthLabel: string; // ej. "Cierre Diciembre"
   section: MonthCloseSection;
   isLoading: boolean;
@@ -22,12 +23,14 @@ interface MonthCloseSectionCardProps {
 /**
  * Una de las 3 secciones de "Cierre del mes" (Tráfico / Venta / Ticket
  * promedio) como card: el cierre en grande, su cambio contra el mes anterior
- * (flecha + signo, no solo color) y la barra de alcance contra la meta.
+ * y contra el mismo mes del año pasado (flecha + signo, no solo color) y la
+ * barra de alcance contra la meta.
  */
 export function MonthCloseSectionCard({
   title,
   icon: Icon,
   previousMonthLabel,
+  lastYearLabel,
   closeMonthLabel,
   section,
   isLoading,
@@ -35,9 +38,7 @@ export function MonthCloseSectionCard({
   errorMessage,
   formatValue,
 }: MonthCloseSectionCardProps) {
-  const { previousTotal, closeTotal, growthPercent, target, reachPercent } = section;
-  const up = growthPercent != null && growthPercent >= 0;
-  const Arrow = up ? ArrowUpRight : ArrowDownRight;
+  const { previousTotal, closeTotal, growthPercent, lastYearTotal, yearGrowthPercent, target, reachPercent } = section;
   const reached = reachPercent != null && reachPercent >= 1;
 
   return (
@@ -66,23 +67,20 @@ export function MonthCloseSectionCard({
             <p className="text-3xl font-bold leading-none tracking-tight tabular-nums text-foreground">
               {closeTotal != null ? formatValue(closeTotal) : "—"}
             </p>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              {growthPercent != null ? (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
-                    up ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-200",
-                  )}
-                >
-                  <Arrow className="size-3.5" aria-hidden="true" />
-                  {up ? "+" : "−"}
-                  {formatPercent(Math.abs(growthPercent))}
+            <ul className="flex flex-col gap-1.5 text-sm">
+              <li className="flex flex-wrap items-center gap-2">
+                {growthPercent != null ? <GrowthChip value={growthPercent} /> : null}
+                <span className="text-muted-foreground">
+                  vs {previousMonthLabel}: <span className="font-medium tabular-nums text-foreground">{previousTotal != null ? formatValue(previousTotal) : "—"}</span>
                 </span>
-              ) : null}
-              <span className="text-muted-foreground">
-                vs {previousMonthLabel}: <span className="font-medium tabular-nums text-foreground">{previousTotal != null ? formatValue(previousTotal) : "—"}</span>
-              </span>
-            </div>
+              </li>
+              <li className="flex flex-wrap items-center gap-2">
+                {yearGrowthPercent != null ? <GrowthChip value={yearGrowthPercent} /> : null}
+                <span className="text-muted-foreground">
+                  vs {lastYearLabel}: <span className="font-medium tabular-nums text-foreground">{lastYearTotal != null ? formatValue(lastYearTotal) : "—"}</span>
+                </span>
+              </li>
+            </ul>
           </div>
 
           <div className="flex flex-col gap-2 border-t border-border pt-4">

@@ -498,15 +498,15 @@ export const REPORT_GUIDES: Record<ReportPageKey, ReportGuide> = {
     icon: CalendarCheck2,
     roles: STAFF_ROLES,
     storeAccess: "all",
-    brief: { staff: "El mes contra el anterior, con metas." },
+    brief: { staff: "El mes contra el anterior y el año pasado, con metas." },
     intro: {
-      staff: "Cierre del mes contra el mes anterior, con la meta y el alcance de Tráfico de tiendas, Venta mensual y Ticket promedio.",
+      staff: "Cierre del mes contra el mes anterior y contra el mismo mes del año pasado, con la meta y el alcance de Tráfico de tiendas, Venta mensual y Ticket promedio.",
     },
     steps: {
       staff: [
         headerStep("Cambia de mes con las flechas y exporta el cierre a Excel.").staff,
-        { target: FIRST, title: "Tráfico, venta y ticket", description: "Una card por tema: el cierre del mes, su cambio contra el mes anterior y la barra de alcance de la meta.", side: "bottom" },
-        { target: SECOND, title: "Resumen del cierre", description: "Las mismas cifras en una tabla, con las columnas de la hoja de cierre del Excel.", side: "top" },
+        { target: FIRST, title: "Tráfico, venta y ticket", description: "Una card por tema: el cierre del mes, su cambio contra el mes anterior y contra el mismo mes del año pasado, y la barra de alcance de la meta.", side: "bottom" },
+        { target: SECOND, title: "Resumen del cierre", description: "Las mismas cifras en una tabla, con las columnas de la hoja de cierre del Excel más el mismo mes del año pasado.", side: "top" },
       ],
     },
   },

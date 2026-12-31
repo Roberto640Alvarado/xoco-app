@@ -18,6 +18,15 @@ export function averageOrNull(values: Array<number | null>): number | null {
   return values.reduce<number>((sum, v) => sum + (v ?? 0), 0) / values.length;
 }
 
+/**
+ * Ticket promedio de la empresa: promedio simple entre las tiendas que sí
+ * vendieron ese mes. Una tienda sin ventas (ej. Sucursal Escalón antes de
+ * abrir) trae ticket 0 y bajaría el promedio sin razón.
+ */
+export function averageTicketOrNull(values: Array<number | null>): number | null {
+  return averageOrNull(values.filter((value) => value == null || value > 0));
+}
+
 export function divideOrNull(numerator: number | null, denominator: number | null): number | null {
   if (numerator == null || !denominator) return null;
   return numerator / denominator;
@@ -31,21 +40,27 @@ export function growthOrNull(current: number | null, previous: number | null): n
   return (current - previous) / previous;
 }
 
-// Una sección del módulo (Tráfico / Venta / Ticket Promedio): mismos 5
+// Una sección del módulo (Tráfico / Venta / Ticket Promedio): mismos
 // campos, sea cual sea la unidad (órdenes, $, $ de ticket).
 export interface MonthCloseSection {
   previousTotal: number | null;
   closeTotal: number | null;
   growthPercent: number | null;
+  /** Mismo mes del año pasado (ej. Diciembre 2025 para el cierre de Diciembre 2026). */
+  lastYearTotal: number | null;
+  /** Cambio del cierre contra el mismo mes del año pasado. */
+  yearGrowthPercent: number | null;
   target: number | null;
   reachPercent: number | null;
 }
 
-export function buildSection(previousTotal: number | null, closeTotal: number | null, target: number | null): MonthCloseSection {
+export function buildSection(previousTotal: number | null, closeTotal: number | null, target: number | null, lastYearTotal: number | null = null): MonthCloseSection {
   return {
     previousTotal,
     closeTotal,
     growthPercent: growthOrNull(closeTotal, previousTotal),
+    lastYearTotal,
+    yearGrowthPercent: growthOrNull(closeTotal, lastYearTotal),
     target,
     reachPercent: divideOrNull(closeTotal, target),
   };
